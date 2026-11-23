@@ -1,0 +1,102 @@
+# =========================================================
+# Dependencias
+# =========================================================
+node_modules/
+.pnpm-store/
+.yarn/
+bower_components/
+
+# =========================================================
+# Build / salidas generadas
+# =========================================================
+dist/
+build/
+.astro/
+.next/
+.nuxt/
+.output/
+.vercel/
+.render/
+*.tsbuildinfo
+
+# =========================================================
+# Variables de entorno y secretos  (NUNCA subir)
+# =========================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials*.json
+service-account*.json
+
+# =========================================================
+# Base de datos / SQLite local
+# =========================================================
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db-shm
+*.db-wal
+prisma/*.db
+prisma/dev.db*
+data/
+
+# =========================================================
+# Archivos generados / subidas de usuario
+# =========================================================
+uploads/
+tmp/
+temp/
+exports/
+output/
+public/uploads/
+public/generated/
+public/fichas/
+
+# =========================================================
+# Logs
+# =========================================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# =========================================================
+# Tests / cobertura
+# =========================================================
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+
+# =========================================================
+# Editores / SO
+# =========================================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================================================
+# Misc
+# =========================================================
+.cache/
+.eslintcache
+.stylelintcache
+*.local
+*.tmp
