@@ -46,6 +46,8 @@ service-account*.json
 prisma/*.db
 prisma/dev.db*
 data/
+# Esquema generado desde prisma/schema.template.prisma por scripts/generate-schema.mjs
+prisma/schema.prisma
 
 # =========================================================
 # Archivos generados / subidas de usuario
@@ -100,3 +102,6 @@ desktop.ini
 .stylelintcache
 *.local
 *.tmp
+
+
+.referencias/
