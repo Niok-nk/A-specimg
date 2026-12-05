@@ -1,22 +1,27 @@
-## Development
+# Notas para agentes de código
 
-When starting the dev server, use background mode:
+## Desarrollo
 
-```
-astro dev --background
-```
+- `pnpm dev` levanta Astro en <http://localhost:4321>.
+- La API vive en `../backend` y corre aparte en <http://localhost:3000>.
+  `/api/*` se reenvía por el proxy de Vite (`astro.config.mjs`), no hay CORS que configurar.
+- `pnpm build` genera el sitio estático en `dist/` (lo que despliega Vercel).
 
-Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
+## Convenciones del proyecto
 
-## Documentation
+- Páginas en `src/pages`, componentes reutilizables en `src/components` (`ui/`, `layout/`, `brand/`).
+- El layout de aplicación es `components/layout/AppShell.astro`: además de la UI aplica el
+  guard de sesión y filtra navegación/acciones por permiso (`data-permission`).
+- Todo el acceso a datos pasa por `src/lib/api.ts` (cliente tipado). No usar `fetch` directo.
+- Estilos: tokens en `src/styles/tokens.css`; estilos de componente en bloques `<style>`
+  (Astro los aísla). No añadir frameworks CSS.
+- Los permisos se nombran igual que en `backend/src/domain/rbac.ts`.
+- El backend es la única fuente de verdad: el frontend solo oculta, nunca autoriza.
 
-Full documentation: https://docs.astro.build
+## Documentación
 
-Consult these guides before working on related tasks:
+Documentación oficial de Astro 6: <https://docs.astro.build>
 
-- [Adding pages, dynamic routes, or middleware](https://docs.astro.build/en/guides/routing/)
-- [Working with Astro components](https://docs.astro.build/en/basics/astro-components/)
-- [Using React, Vue, Svelte, or other framework components](https://docs.astro.build/en/guides/framework-components/)
-- [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
-- [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
-- [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+- [Rutas y middleware](https://docs.astro.build/en/guides/routing/)
+- [Componentes](https://docs.astro.build/en/basics/astro-components/)
+- [Estilos](https://docs.astro.build/en/guides/styling/)

@@ -13,12 +13,12 @@ alineado a las fichas de referencia (`referencias/`).
 
 | Capa | Tecnología | Despliegue |
 |---|---|---|
-| Frontend | Astro 7 (estático) + TypeScript + islas | Vercel (free) |
+| Frontend | Astro 6 (estático) + TypeScript | Vercel (free) |
 | Backend | Node 22 + Fastify 5 + TypeScript | Render (free) |
 | Base de datos | SQLite (local) · MySQL/Hostinger (producción) vía Prisma | — |
 | Sesiones | Cookie HttpOnly + fila opaca en base (sin JWT) | — |
 
-> ⚠️ **Node ≥ 22.23.4** (lo exige Astro 7). Verifica con `node -v`.
+> ⚠️ **Node ≥ 22.12.0** (lo exige Astro 6). Verifica con `node -v`.
 
 ---
 
