@@ -15,7 +15,7 @@
     "db:schema": "node scripts/generate-schema.mjs",
     "db:generate": "pnpm db:schema && prisma generate",
     "db:push": "pnpm db:generate && prisma db push --skip-generate",
-    "db:seed": "pnpm db:generate && tsx prisma/seed.ts",
+    "db:seed": "tsx prisma/seed.ts",
     "db:reset": "pnpm db:push && pnpm db:seed"
   },
   "dependencies": {

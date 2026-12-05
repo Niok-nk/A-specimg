@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Fuente unica de verdad de roles y permisos.
  *
  * - Los roles son fijos (3) y viven en el seed; no se crean por API.
@@ -41,7 +41,7 @@ export const ROLE_INFO: Record<RoleName, { label: string; description: string }>
   },
   creador: {
     label: 'Creador',
-    description: 'Disena fichas, gestiona assets, importa CSV y exporta.',
+    description: 'Diseña fichas, gestiona assets, importa CSV y exporta.',
   },
   visitante: {
     label: 'Visitante',

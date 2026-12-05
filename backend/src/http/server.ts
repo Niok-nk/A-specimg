@@ -66,7 +66,12 @@ export async function buildServer(container: Container): Promise<FastifyInstance
       return reply.code(fastifyStatus).send({
         error: {
           code: (error as { code?: string }).code ?? 'bad_request',
-          message: fastifyStatus === 415 ? 'Content-Type no soportado.' : error.message,
+          message:
+            fastifyStatus === 415
+              ? 'Content-Type no soportado.'
+              : error instanceof Error
+                ? error.message
+                : 'Solicitud invalida.',
         },
       });
     }
