@@ -1,1 +1,171 @@
-# A-specimg
+# A-specimg — Fichas técnicas JLC
+
+Plataforma interna para **diseñar, mantener y exportar fichas técnicas de producto**
+(~500 fichas) con exportación a PNG/PDF y actualización masiva por CSV.
+
+Esta etapa entrega la **base del sistema**: identidad propia, sesiones en servidor,
+roles/permisos (RBAC) y administración de usuarios, con el sistema de diseño ya
+alineado a las fichas de referencia (`referencias/`).
+
+---
+
+## Stack
+
+| Capa | Tecnología | Despliegue |
+|---|---|---|
+| Frontend | Astro 7 (estático) + TypeScript + islas | Vercel (free) |
+| Backend | Node 22 + Fastify 5 + TypeScript | Render (free) |
+| Base de datos | SQLite (local) · MySQL/Hostinger (producción) vía Prisma | — |
+| Sesiones | Cookie HttpOnly + fila opaca en base (sin JWT) | — |
+
+> ⚠️ **Node ≥ 22.23.4** (lo exige Astro 7). Verifica con `node -v`.
+
+---
+
+## Estructura
+
+```text
+/
+├─ frontend/                 # Astro
+│  ├─ src/components/        # ui/ (Icon), layout/ (AppShell), brand/ (Logo)
+│  ├─ src/layouts/           # BaseLayout (documento HTML + fuentes + estilos)
+│  ├─ src/lib/               # api.ts (cliente tipado), session.ts, nav.ts
+│  ├─ src/pages/             # login, panel, usuarios, 404
+│  ├─ src/styles/            # tokens.css + global.css (sistema de diseño)
+│  └─ vercel.json            # proxy /api/* -> Render + cabeceras de seguridad
+│
+├─ backend/                  # API Fastify
+│  ├─ prisma/
+│  │  ├─ schema.template.prisma   # modelo dual sqlite/mysql
+│  │  └─ seed.ts                  # roles, permisos y admin inicial
+│  ├─ scripts/generate-schema.mjs # elige el proveedor según DATABASE_URL
+│  └─ src/
+│     ├─ domain/             # puro: errores, rbac, password (scrypt), authorizer
+│     ├─ application/        # casos de uso: AuthService, UserService
+│     ├─ infrastructure/     # Prisma: repositorios, resolver de permisos, auditoría
+│     ├─ http/               # plugin auth (deny-by-default), guards, rutas
+│     └─ container.ts        # composición de dependencias
+│
+├─ docs/                     # plan de implementación
+└─ referencias/              # fichas de diseño (fuente visual)
+```
+
+**Regla de dependencias:** `http → application → domain`; `infrastructure`
+implementa los puertos declarados en `domain/ports.ts`. El dominio no importa
+Prisma ni HTTP.
+
+---
+
+## Puesta en marcha
+
+### 1. Backend
+
+```bash
+cd backend
+cp .env.example .env        # ajusta COOKIE_SECRET y DATABASE_URL
+pnpm install
+pnpm db:push                # genera schema.prisma (sqlite) y crea dev.db
+pnpm db:seed                # 3 roles, 9 permisos y usuario admin
+pnpm dev                    # http://localhost:3000
+```
+
+Sin `SEED_ADMIN_PASSWORD`, el seed genera una clave aleatoria y la imprime **una sola vez**.
+En local el `.env` de ejemplo trae `admin / Admin.2026.Specimg` (cámbialo).
+
+### 2. Frontend
+
+```bash
+cd frontend
+pnpm install
+pnpm dev                    # http://localhost:4321
+```
+
+El proxy de Vite (`astro.config.mjs`) reenvía `/api/*` a `localhost:3000`, así la
+cookie es first-party igual que en producción.
+
+---
+
+## API
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `GET /health` | Público | Estado del servicio |
+| `POST /api/auth/login` | Público · 10/min | Login por `coduser` o correo; setea la cookie |
+| `POST /api/auth/logout` | Público | Invalida la sesión y borra la cookie |
+| `GET /api/me` | Sesión | Identidad + permisos efectivos |
+| `GET /api/users` | `gestionar_usuarios` | Listado (máx. 200) |
+| `POST /api/users` | `gestionar_usuarios` | Alta con rol |
+| `PATCH /api/users/:id` | `gestionar_usuarios` | Rol, estado, nombre o clave |
+| `GET /api/meta/roles` | `gestionar_usuarios` | Catálogo de roles y permisos |
+
+Errores con formato estable: `{ "error": { "code", "message", "details"? } }`
+· `401` sin sesión · `403` sin permiso · `409` conflicto · `422` validación.
+
+---
+
+## Roles y permisos
+
+| Permiso | admin | creador | visitante |
+|---|:-:|:-:|:-:|
+| `ver_ficha` | ✅ | ✅ | ✅ |
+| `descargar_ficha` | ✅ | ✅ | ✅ |
+| `editar_ficha` | ✅ | ✅ | — |
+| `eliminar_ficha` | ✅ | ✅ | — |
+| `gestionar_assets` | ✅ | ✅ | — |
+| `importar_csv` | ✅ | ✅ | — |
+| `exportar_masivo` | ✅ | ✅ | — |
+| `gestionar_usuarios` | ✅ | — | — |
+| `configurar_integraciones` | ✅ | — | — |
+
+El catálogo vive en `backend/src/domain/rbac.ts` y el seed es **autoritativo**:
+correr `pnpm db:seed` sincroniza la matriz. `admin` es el único rol protegido.
+
+---
+
+## Seguridad implementada
+
+- Claves con **scrypt** (`N=2^15, r=8, p=1`), nunca MD5; política de 12+
+  caracteres y re-hash transparente si cambian los parámetros.
+- **Sesión opaca** en base (32 bytes hex) con cookie `HttpOnly`, `SameSite=Lax`,
+  `Secure` y prefijo `__Host-` en producción. No hay JWT.
+- **Deny by default**: todo endpoint exige sesión salvo allowlist explícita
+  (`/health`, `/auth/login`, `/auth/logout`).
+- **RBAC** con `Authorizer` puro y `PermissionResolver` sin caché (un cambio de
+  rol aplica en la siguiente petición).
+- Bloqueo temporal de cuenta tras 5 intentos fallidos + rate limit de login.
+- **CSRF**: `SameSite=Lax` + validación de `Origin` en métodos que mutan estado.
+- Validación de entrada con **zod estricto** (anti mass-assignment).
+- Nunca se devuelve `passwordHash`; el hash no sale de la base.
+- Desactivar un usuario o cambiarle la clave **borra sus sesiones**.
+- Auditoría de `login`, `login_failed`, `logout`, `user_create`, `user_update`.
+- Consultas lentas (>200 ms) registradas vía eventos de Prisma.
+- Cabeceras de seguridad en Vercel (`vercel.json`) y Helmet en la API.
+- Deshabilitar el último admin está bloqueado; nadie puede auto-desactivarse.
+
+---
+
+## Despliegue
+
+**Backend (Render):** root `backend`, build `pnpm install && pnpm db:push && pnpm build`,
+start `node dist/index.js`. Variables: `DATABASE_URL` (MySQL), `COOKIE_SECRET`,
+`APP_ORIGINS=https://tu-app.vercel.app`, `NODE_ENV=production`, `TRUST_PROXY=true`.
+Ejecuta `pnpm db:seed` una vez tras el primer deploy.
+
+**Frontend (Vercel):** root `frontend`, build `pnpm build`, output `dist`.
+Edita `frontend/vercel.json` y reemplaza `https://specimg-api.onrender.com` por la
+URL real del servicio en Render. El rewrite hace que `/api/*` sea same-origin, así
+la cookie sigue siendo first-party.
+
+---
+
+## Próximas fases
+
+1. Modelo de fichas (`Ficha`, `Asset`, `Icon`, `Tag`, `Template`) y CRUD.
+2. Editor de dos columnas con drag & drop y vista previa fiel.
+3. Motor de render PNG/PDF (Satori + resvg) y exportación individual.
+4. Importador CSV con dry-run y reporte por fila.
+5. Exportación masiva con cola en base y subida a Google Drive.
+
+El diseño de las fichas se implementará sobre `src/styles/tokens.css` (paleta y
+tipografía extraídas de `referencias/`) para que la vista previa del editor y el
+render del servidor compartan los mismos tokens.
