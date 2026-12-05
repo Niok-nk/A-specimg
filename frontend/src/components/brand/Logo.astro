@@ -1,0 +1,53 @@
+---
+interface Props {
+  /** `light` sobre fondos oscuros, `dark` sobre fondos claros. */
+  variant?: 'light' | 'dark';
+  href?: string;
+}
+
+const { variant = 'dark', href } = Astro.props;
+const Tag = href ? 'a' : 'span';
+---
+
+<Tag class:list={['brand', `brand--${variant}`]} {...href ? { href, 'aria-label': 'JLC Electronics — inicio' } : {}}>
+  <span class="brand__name">JLC</span>
+  <span class="brand__label">Electronics</span>
+</Tag>
+
+<style>
+  .brand {
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .brand__name {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .brand__label {
+    margin-top: 3px;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.44em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  .brand--light {
+    color: #fff;
+  }
+
+  .brand--dark {
+    color: var(--jlc-navy-800);
+  }
+
+  a.brand:hover .brand__label {
+    opacity: 1;
+  }
+</style>

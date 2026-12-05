@@ -1,16 +1,295 @@
 ---
+import AppShell from '../components/layout/AppShell.astro';
+import Icon from '../components/ui/Icon.astro';
+import type { Permission } from '../lib/api';
+import type { IconName } from '../lib/nav';
+
+interface ModuleCard {
+  title: string;
+  description: string;
+  icon: IconName;
+  href: string;
+  permission?: Permission;
+  ready: boolean;
+}
+
+const modules: ModuleCard[] = [
+  {
+    title: 'Fichas técnicas',
+    description: 'Biblioteca de fichas con su estado, versión y filtros de búsqueda.',
+    icon: 'layers',
+    href: '/fichas',
+    permission: 'ver_ficha',
+    ready: false,
+  },
+  {
+    title: 'Importar CSV',
+    description: 'Actualización masiva con vista previa y reporte de errores por fila.',
+    icon: 'upload',
+    href: '/importar',
+    permission: 'importar_csv',
+    ready: false,
+  },
+  {
+    title: 'Exportaciones',
+    description: 'Cola de render a PNG y PDF con subida automática a Google Drive.',
+    icon: 'download',
+    href: '/exportaciones',
+    permission: 'exportar_masivo',
+    ready: false,
+  },
+  {
+    title: 'Usuarios',
+    description: 'Altas, roles y estado de acceso del equipo.',
+    icon: 'users',
+    href: '/usuarios',
+    permission: 'gestionar_usuarios',
+    ready: true,
+  },
+];
+
+const roadmap = [
+  { label: 'Autenticación y sesiones', done: true },
+  { label: 'Roles y permisos (3 roles)', done: true },
+  { label: 'Administración de usuarios', done: true },
+  { label: 'Modelo y editor de fichas', done: false },
+  { label: 'Importación masiva por CSV', done: false },
+  { label: 'Exportación PNG/PDF + Drive', done: false },
+];
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<AppShell title="Panel" subtitle="Resumen del espacio de trabajo" active="/">
+  <section class="hero">
+    <div class="hero__text">
+      <p class="eyebrow">Sesión activa</p>
+      <h2 class="hero__title">Hola, <span data-user-name>…</span></h2>
+      <p class="hero__lead">
+        La base está lista: identidad propia, sesiones en servidor y permisos por rol.
+        El siguiente paso es el modelo de fichas y su editor visual.
+      </p>
+    </div>
+    <a class="btn btn--secondary" href="/usuarios" data-permission="gestionar_usuarios" hidden>
+      Gestionar usuarios
+      <Icon name="arrow-right" size={16} />
+    </a>
+  </section>
+
+  <div class="dashboard">
+    <section class="modules" aria-label="Módulos">
+      {
+        modules.map((module) => (
+          <article class="module" data-permission={module.permission} hidden>
+            <span class="module__icon">
+              <Icon name={module.icon} size={22} />
+            </span>
+            <div class="module__body">
+              <h3 class="module__title">{module.title}</h3>
+              <p class="module__desc">{module.description}</p>
+            </div>
+            {module.ready ? (
+              <a class="module__link" href={module.href}>
+                Abrir <Icon name="arrow-right" size={15} />
+              </a>
+            ) : (
+              <span class="badge">Próximamente</span>
+            )}
+          </article>
+        ))
+      }
+    </section>
+
+    <aside class="card roadmap">
+      <header class="card__header">
+        <div>
+          <h2 class="card__title">Estado del proyecto</h2>
+          <p class="card__subtitle">Fases del plan de implementación</p>
+        </div>
+      </header>
+      <ul class="roadmap__list" role="list">
+        {
+          roadmap.map((item) => (
+            <li class:list={['roadmap__item', { 'roadmap__item--done': item.done }]}>
+              <span class="roadmap__mark">
+                <Icon name={item.done ? 'check' : 'alert'} size={14} />
+              </span>
+              <span>{item.label}</span>
+              <span class="roadmap__state">{item.done ? 'Listo' : 'Pendiente'}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </aside>
+  </div>
+</AppShell>
+
+<style>
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding: var(--space-8);
+    margin-bottom: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(90% 140% at 100% 0%, rgba(79, 149, 180, 0.16), transparent 58%),
+      linear-gradient(180deg, #fff, #fbfdfe);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .hero__text {
+    max-width: 56ch;
+  }
+
+  .hero__title {
+    margin-top: var(--space-2);
+    font-size: var(--text-3xl);
+    letter-spacing: -0.035em;
+  }
+
+  .hero__lead {
+    margin-top: var(--space-3);
+    color: var(--color-text-soft);
+  }
+
+  .dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .modules {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .module {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition);
+  }
+
+  .module:hover {
+    border-color: var(--jlc-mist-300);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+  }
+
+  .module__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-soft);
+    color: var(--jlc-teal-700);
+  }
+
+  .module__body {
+    flex: 1;
+  }
+
+  .module > .badge {
+    align-self: flex-start;
+  }
+
+  .module__title {
+    font-size: var(--text-md);
+    font-weight: 700;
+  }
+
+  .module__desc {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .module__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--jlc-teal-700);
+  }
+
+  .module__link:hover {
+    color: var(--jlc-navy-700);
+  }
+
+  .roadmap {
+    align-self: start;
+  }
+
+  .roadmap__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: var(--space-3);
+  }
+
+  .roadmap__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .roadmap__mark {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    border-radius: var(--radius-pill);
+    background: var(--jlc-mist-100);
+    color: var(--color-text-muted);
+  }
+
+  .roadmap__item--done {
+    color: var(--color-text);
+  }
+
+  .roadmap__item--done .roadmap__mark {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+  }
+
+  .roadmap__state {
+    margin-left: auto;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  @media (max-width: 1100px) {
+    .dashboard {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hero {
+      padding: var(--space-5);
+    }
+
+    .hero__title {
+      font-size: var(--text-2xl);
+    }
+  }
+</style>

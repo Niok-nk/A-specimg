@@ -1,0 +1,33 @@
+---
+import '@fontsource-variable/archivo';
+import '@fontsource/anton';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  bodyClass?: string;
+}
+
+const {
+  title,
+  description = 'Plataforma interna para diseñar, actualizar y exportar fichas técnicas de producto.',
+  bodyClass,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <title>{title} · Fichas técnicas JLC</title>
+  </head>
+  <body class={bodyClass}>
+    <slot />
+  </body>
+</html>

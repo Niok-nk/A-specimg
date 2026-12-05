@@ -1,0 +1,87 @@
+/*
+ * Tokens de diseño.
+ * La paleta y la tipografía salen de las fichas técnicas de referencia
+ * (referencias/*.jpg): navy profundo, azul acero, niebla clara y un acento
+ * turquesa. Un solo lugar para cambiar la identidad visual.
+ */
+:root {
+  color-scheme: light;
+
+  /* --- Marca --- */
+  --jlc-navy-900: #081b28;
+  --jlc-navy-800: #0d2637;
+  --jlc-navy-700: #12384f;
+  --jlc-navy-600: #194a66;
+  --jlc-teal-700: #2f6a86;
+  --jlc-teal-600: #3c7d9c;
+  --jlc-teal-500: #4f95b4;
+  --jlc-teal-300: #9cc3d4;
+  --jlc-mist-300: #c3d4dc;
+  --jlc-mist-200: #d9e4ea;
+  --jlc-mist-100: #ebf1f4;
+
+  /* --- Roles semánticos --- */
+  --color-bg: #f4f7f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafb;
+  --color-text: #101b22;
+  --color-text-soft: #4a606e;
+  --color-text-muted: #7d929e;
+  --color-border: #e0e8ec;
+  --color-border-strong: #cdd9e0;
+  --color-primary: var(--jlc-navy-800);
+  --color-primary-hover: var(--jlc-navy-700);
+  --color-accent: var(--jlc-teal-600);
+  --color-accent-soft: #e7f1f5;
+  --color-danger: #ab3329;
+  --color-danger-soft: #fceceb;
+  --color-success: #17795a;
+  --color-success-soft: #e4f4ee;
+  --color-warning: #8a5a11;
+  --color-warning-soft: #fdf3e2;
+
+  /* --- Tipografía --- */
+  --font-sans: 'Archivo Variable', Archivo, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Anton', 'Archivo Variable', Impact, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.125rem;
+  --text-4xl: 2.75rem;
+
+  /* --- Espaciado (base 4px) --- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* --- Formas y sombras --- */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(8, 27, 40, 0.06);
+  --shadow-sm: 0 2px 6px rgba(8, 27, 40, 0.06);
+  --shadow-md: 0 12px 28px -14px rgba(8, 27, 40, 0.28);
+  --shadow-lg: 0 32px 64px -32px rgba(8, 27, 40, 0.42);
+  --ring: 0 0 0 3px rgba(60, 125, 156, 0.22);
+
+  --sidebar-width: 264px;
+  --topbar-height: 68px;
+  --transition: 160ms cubic-bezier(0.2, 0.6, 0.2, 1);
+}
