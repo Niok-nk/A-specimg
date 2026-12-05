@@ -1,0 +1,111 @@
+// Plantilla del esquema Prisma.
+// `pnpm db:schema` genera prisma/schema.prisma eligiendo el proveedor segun DATABASE_URL:
+//   file:...      -> sqlite   (desarrollo / pruebas)
+//   mysql://...   -> mysql    (produccion, Hostinger)
+//
+// Reglas para mantener compatibilidad dual:
+//   - sin enum nativo   -> usar String + validacion en el dominio
+//   - sin Json nativo   -> usar String con JSON serializado
+//   - sin tipos @db.*   -> se pierden al cambiar de proveedor
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "__PROVIDER__"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- Identidad
+
+model User {
+  id             String    @id
+  coduser        String    @unique
+  email          String    @unique
+  name           String
+  passwordHash   String
+  active         Boolean   @default(true)
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  roles    RoleUser[]
+  sessions Session[]
+  audit    AuditLog[]
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  ip        String?
+  userAgent String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ------------------------------------------------------- Roles y permisos
+
+model Role {
+  id          String  @id
+  name        String  @unique
+  description String?
+
+  users       RoleUser[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String @id
+  key         String @unique
+  description String?
+
+  roles RolePermission[]
+}
+
+model RoleUser {
+  roleId String
+  userId String
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, userId])
+  @@index([userId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+// --------------------------------------------------------------- Auditoria
+
+model AuditLog {
+  id        String   @id
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  meta      String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([action])
+}
