@@ -1,0 +1,206 @@
+---
+import { LOGO_MARKUP, LOGO_VIEWBOX } from './logo-jlyrb-markup';
+
+interface Props {
+  /** Si se indica, el logo se renderiza como enlace. */
+  href?: string;
+  /** `dark` para fondos claros, `light` para fondos oscuros, `auto` hereda color. */
+  variant?: 'dark' | 'light' | 'auto';
+  /** Altura en px (el ancho sale del aspect ratio 453.54 / 211.89). */
+  height?: number;
+  /** Nombre accesible. */
+  label?: string;
+  /** Seguimiento del puntero: inclinación 3D + foco de color. */
+  tilt?: boolean;
+  class?: string;
+}
+
+const {
+  href,
+  variant = 'auto',
+  height = 44,
+  label = 'JLYRB Accessories',
+  tilt = true,
+  class: className,
+} = Astro.props;
+
+const Tag = href ? 'a' : 'span';
+---
+
+<Tag
+  class:list={['logo', `logo--${variant}`, className]}
+  href={href}
+  role={href ? undefined : 'img'}
+  aria-label={label}
+  data-tilt={tilt ? '' : undefined}
+  style={`--logo-h:${height}px`}
+>
+  <span class="logo__art">
+    <svg
+      class="logo__svg"
+      viewBox={LOGO_VIEWBOX}
+      aria-hidden="true"
+      focusable="false"
+      set:html={LOGO_MARKUP}
+    />
+    <svg
+      class="logo__tint"
+      viewBox={LOGO_VIEWBOX}
+      aria-hidden="true"
+      focusable="false"
+      set:html={LOGO_MARKUP}
+    />
+  </span>
+</Tag>
+
+<style>
+  .logo {
+    --logo-h: 44px;
+    --logo-tint: var(--jlc-teal-500);
+    --mx: 50%;
+    --my: 50%;
+    --rx: 0deg;
+    --ry: 0deg;
+    --lift: 0px;
+    --pop: 1;
+
+    display: inline-flex;
+    align-items: center;
+    color: var(--jlc-navy-900);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .logo--light {
+    color: #fff;
+    --logo-tint: var(--jlc-teal-300);
+  }
+
+  .logo--auto {
+    color: inherit;
+  }
+
+  .logo__art {
+    position: relative;
+    display: block;
+    height: var(--logo-h);
+    aspect-ratio: 453.54 / 211.89;
+    transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift))
+      scale(var(--pop));
+    transform-style: preserve-3d;
+    transition: transform 180ms ease-out;
+  }
+
+  .logo__svg,
+  .logo__tint {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Copia tintada que se revela bajo el cursor (foco de color). */
+  .logo__tint {
+    color: var(--logo-tint);
+    opacity: 0;
+    transition: opacity 200ms ease;
+    -webkit-mask-image: radial-gradient(
+      ellipse 34% 46% at var(--mx) var(--my),
+      #000 0%,
+      rgba(0, 0, 0, 0.55) 45%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 34% 46% at var(--mx) var(--my),
+      #000 0%,
+      rgba(0, 0, 0, 0.55) 45%,
+      transparent 100%
+    );
+  }
+
+  .logo:hover .logo__art,
+  .logo:focus-visible .logo__art {
+    --lift: -2px;
+    --pop: 1.02;
+  }
+
+  .logo:hover .logo__tint,
+  .logo:focus-visible .logo__tint {
+    opacity: 1;
+  }
+
+  .logo:focus-visible {
+    border-radius: var(--radius-xs);
+    outline-offset: 5px;
+  }
+
+  @media (hover: none) {
+    /* En pantallas táctiles el foco de color aparece en el centro. */
+    .logo:active .logo__tint {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo__art {
+      transform: none;
+      transition: none;
+    }
+
+    .logo__tint {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const logo of document.querySelectorAll<HTMLElement>('.logo[data-tilt]')) {
+    const art = logo.querySelector<HTMLElement>('.logo__art');
+    if (!art) continue;
+
+    let frame = 0;
+    let next: { x: number; y: number } | null = null;
+
+    const render = () => {
+      frame = 0;
+      if (!next) return;
+
+      const { x, y } = next;
+      art.style.setProperty('--mx', `${(x * 100).toFixed(2)}%`);
+      art.style.setProperty('--my', `${(y * 100).toFixed(2)}%`);
+      art.style.setProperty('--ry', `${((x - 0.5) * 7).toFixed(2)}deg`);
+      art.style.setProperty('--rx', `${((0.5 - y) * 5).toFixed(2)}deg`);
+    };
+
+    logo.addEventListener('pointermove', (event) => {
+      if (reduceMotion.matches || event.pointerType === 'touch') return;
+
+      const rect = art.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      next = {
+        x: Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1),
+        y: Math.min(Math.max((event.clientY - rect.top) / rect.height, 0), 1),
+      };
+
+      if (!frame) frame = requestAnimationFrame(render);
+    });
+
+    const reset = () => {
+      next = null;
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      art.style.setProperty('--rx', '0deg');
+      art.style.setProperty('--ry', '0deg');
+      art.style.setProperty('--mx', '50%');
+      art.style.setProperty('--my', '50%');
+    };
+
+    logo.addEventListener('pointerleave', reset);
+    logo.addEventListener('blur', reset);
+  }
+</script>
