@@ -1,0 +1,75 @@
+---
+/**
+ * Marca JLC del encabezado de la ficha.
+ * Reconstruccion tipografica del logotipo de las referencias (no hay vector
+ * original): JLC + swoosh + "Electronics" + punto.
+ */
+interface Props {
+  variant?: 'light' | 'dark';
+}
+const { variant = 'light' } = Astro.props;
+---
+
+<div class:list={['marca', `marca--${variant}`]} aria-label="JLC Electronics">
+  <svg class="marca__swoosh" viewBox="0 0 250 78" aria-hidden="true">
+    <path d="M4 42C58 8 152 0 246 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+    <path d="M14 52c48-24 128-30 212-22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".4" />
+  </svg>
+  <span class="marca__word">JLC</span>
+  <span class="marca__sub">Electronics</span>
+  <span class="marca__dot" aria-hidden="true"></span>
+</div>
+
+<style>
+  .marca {
+    position: relative;
+    display: block;
+    width: 205px;
+    height: 92px;
+    color: #fff;
+  }
+
+  .marca--dark {
+    color: var(--jlc-navy-800);
+  }
+
+  .marca__word {
+    position: absolute;
+    left: 6px;
+    top: -14px;
+    font-family: var(--font-display);
+    font-size: 88px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: currentColor;
+  }
+
+  .marca__sub {
+    position: absolute;
+    left: 118px;
+    bottom: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: currentColor;
+  }
+
+  .marca__dot {
+    position: absolute;
+    left: 0;
+    bottom: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .marca__swoosh {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+</style>

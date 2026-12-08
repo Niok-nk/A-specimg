@@ -1,0 +1,63 @@
+---
+import type { Ficha } from '../../lib/fichas';
+import { FICHA_ICONS } from '../../lib/iconos';
+import FichaSheet from './FichaSheet.astro';
+
+/**
+ * Plantilla oculta que usa el cliente para pintar fichas dinamicamente.
+ * Incluye un ejemplar de cada bloque (todos los estilos ya calculados) y las
+ * librerias de iconos y especificaciones. `render-ficha.ts` mueve y rellena
+ * estos nodos; no se duplica markup en JS.
+ */
+const dummy: Ficha = {
+  id: 'template',
+  referencia: 'REF-000',
+  titular: 'TITULAR',
+  subtitulo: 'SUBTITULO',
+  tag: 'ETIQUETA',
+  caracteristicas: 'Caracteristicas de ejemplo.',
+  destacadoValor: '0000W',
+  destacadoEtiqueta: 'Potencia',
+  sello: 'Sello',
+  especificaciones: [{ etiqueta: 'Etiqueta', valor: 'Valor' }],
+  iconosUno: ['bluetooth'],
+  iconosDos: ['wifi'],
+  productoUrl: null,
+  fondo: 'acero',
+  layout: {
+    left: ['titular', 'referencia', 'destacado', 'caracteristicas', 'iconosUno'],
+    right: ['producto', 'tag', 'sello', 'especificaciones'],
+    bottom: ['iconosDos'],
+    ratio: [52, 48],
+  },
+  version: 1,
+  status: 'borrador',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+};
+---
+
+<template id="ficha-template">
+  <FichaSheet ficha={dummy} />
+</template>
+
+<template id="icono-template">
+  {
+    FICHA_ICONS.map((icon) => (
+      <figure class="f-icono" data-icono={icon.slug}>
+        <span
+          class="f-icono__svg"
+          set:html={`<svg viewBox="0 0 24 24" aria-hidden="true">${icon.svg}</svg>`}
+        />
+        <figcaption class="f-icono__label">{icon.label}</figcaption>
+      </figure>
+    ))
+  }
+</template>
+
+<template id="spec-template">
+  <div class="f-spec" data-spec>
+    <span class="f-spec__label" data-field="specEtiqueta"></span>
+    <span class="f-spec__value" data-field="specValor"></span>
+  </div>
+</template>

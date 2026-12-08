@@ -1,0 +1,218 @@
+---
+import FichaTemplate from '../components/ficha/FichaTemplate.astro';
+import AppShell from '../components/layout/AppShell.astro';
+import Icon from '../components/ui/Icon.astro';
+---
+
+<AppShell title="Ficha" subtitle="Vista previa del render" active="/fichas">
+  <div slot="actions" class="viewer-actions">
+    <a class="btn btn--secondary" href="/fichas">
+      <Icon name="arrow-right" size={15} class="icon-back" />
+      Volver
+    </a>
+    <a class="btn" id="edit-link" href="#" hidden>
+      <Icon name="layers" size={15} />
+      Editar
+    </a>
+  </div>
+
+  <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
+
+  <div class="viewer">
+    <div class="viewer__canvas" data-sheet-frame>
+      <div class="skeleton" style="height:100%;border-radius:14px"></div>
+    </div>
+
+    <aside class="viewer__meta">
+      <div class="card">
+        <div class="card__header">
+          <div>
+            <p class="eyebrow">Referencia</p>
+            <h2 class="card__title" id="meta-ref">—</h2>
+          </div>
+          <span class="badge" id="meta-status">—</span>
+        </div>
+        <div class="card__body">
+          <dl class="meta-list">
+            <div><dt>Titular</dt><dd id="meta-title">—</dd></div>
+            <div><dt>Etiqueta</dt><dd id="meta-tag">—</dd></div>
+            <div><dt>Versión</dt><dd id="meta-version">—</dd></div>
+            <div><dt>Actualizada</dt><dd id="meta-updated">—</dd></div>
+            <div><dt>Iconos</dt><dd id="meta-icons">—</dd></div>
+            <div><dt>Composición</dt><dd id="meta-layout">—</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Siguiente paso</h2>
+            <p class="card__subtitle">Exportar llegará con el motor de render</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <p class="muted small">
+            Esta vista usa el mismo componente que el editor y el listado, así que lo que ves es
+            exactamente lo que se exportará en PNG o PDF.
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <FichaTemplate />
+</AppShell>
+
+<style>
+  .viewer-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .viewer-actions :global(.icon-back) {
+    transform: rotate(180deg);
+  }
+
+  .viewer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .viewer__canvas {
+    width: 100%;
+    max-width: 680px;
+    margin-inline: auto;
+    border-radius: 14px;
+    background: #e2ecf1;
+    box-shadow: 0 24px 60px -30px rgba(8, 27, 40, 0.55);
+  }
+
+  .viewer__meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  .meta-list div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .meta-list dt {
+    color: var(--color-text-muted);
+  }
+
+  .meta-list dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+  }
+
+  .small {
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 1000px) {
+    .viewer {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { api, errorMessage } from '../lib/api';
+  import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
+  import { mountSheetFrames } from '../scripts/sheet-scale';
+  import { can, loadSession } from '../lib/session';
+
+  const session = await loadSession();
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+
+  const frame = document.querySelector<HTMLElement>('[data-sheet-frame]');
+  const error = document.getElementById('page-error');
+
+  function setText(id: string, value: string): void {
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  }
+
+  function fail(message: string): void {
+    if (!error) return;
+    error.textContent = message;
+    error.hidden = false;
+    if (frame) frame.replaceChildren();
+  }
+
+  if (!id) {
+    fail('Falta el identificador de la ficha.');
+  } else if (session) {
+    try {
+      const { ficha } = await api.getFicha(id);
+
+      if (frame) {
+        const sheet = cloneSheetTemplate();
+        if (sheet) {
+          applyFicha(sheet, ficha);
+          frame.replaceChildren(sheet);
+          mountSheetFrames(frame.parentElement ?? document);
+        }
+      }
+
+      document.title = `${ficha.titular} · Fichas JLC`;
+      const heading = document.querySelector<HTMLElement>('.topbar__title');
+      if (heading) heading.textContent = ficha.titular;
+
+      setText('meta-ref', ficha.referencia);
+      setText('meta-title', `${ficha.titular}${ficha.subtitulo ? ` ${ficha.subtitulo}` : ''}`);
+      setText('meta-tag', ficha.tag ?? '—');
+      setText('meta-version', `v${ficha.version}`);
+      setText(
+        'meta-updated',
+        new Date(ficha.updatedAt).toLocaleDateString('es-CO', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }),
+      );
+      setText('meta-icons', `${ficha.iconosUno.length + ficha.iconosDos.length} iconos`);
+
+      const zones = [
+        ficha.layout.left.length ? `Izq ${ficha.layout.left.length}` : null,
+        ficha.layout.right.length ? `Der ${ficha.layout.right.length}` : null,
+        ficha.layout.bottom.length ? `Inf ${ficha.layout.bottom.length}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      setText('meta-layout', zones || '—');
+
+      const status = document.getElementById('meta-status');
+      if (status) {
+        status.textContent = ficha.status === 'publicado' ? 'Publicada' : 'Borrador';
+        status.className = `badge ${ficha.status === 'publicado' ? 'badge--success' : 'badge--warning'}`;
+      }
+
+      if (can(session, 'editar_ficha')) {
+        const edit = document.getElementById('edit-link') as HTMLAnchorElement | null;
+        if (edit) {
+          edit.hidden = false;
+          edit.href = `/editor?id=${encodeURIComponent(ficha.id)}`;
+        }
+      }
+    } catch (problem) {
+      fail(errorMessage(problem));
+    }
+  }
+</script>

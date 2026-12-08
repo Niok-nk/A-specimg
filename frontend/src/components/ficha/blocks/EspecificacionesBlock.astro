@@ -1,0 +1,29 @@
+---
+import type { Ficha } from '../../../lib/fichas';
+
+interface Props {
+  ficha: Ficha;
+}
+const { ficha } = Astro.props;
+---
+
+<div class="blk specs" data-block="especificaciones" hidden={ficha.especificaciones.length === 0}>
+  {
+    ficha.especificaciones.map((spec) => (
+      <div class="f-spec" data-spec>
+        <span class="f-spec__label" data-field="specEtiqueta">{spec.etiqueta}</span>
+        <span class="f-spec__value" data-field="specValor">{spec.valor}</span>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 40px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(20, 32, 42, 0.18);
+  }
+</style>

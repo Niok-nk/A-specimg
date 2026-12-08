@@ -1,0 +1,28 @@
+---
+import type { Ficha } from '../../../lib/fichas';
+import { findIcon } from '../../../lib/iconos';
+
+interface Props {
+  ficha: Ficha;
+  which: 'uno' | 'dos';
+}
+
+const { ficha, which } = Astro.props;
+const slugs = which === 'uno' ? ficha.iconosUno : ficha.iconosDos;
+const icons = slugs.map((slug) => findIcon(slug)).filter((icon) => icon !== undefined);
+const blockId = which === 'uno' ? 'iconosUno' : 'iconosDos';
+---
+
+<div class="blk f-iconos" data-block={blockId} data-iconos={which} hidden={icons.length === 0}>
+  {
+    icons.map((icon) => (
+      <figure class="f-icono" data-icono={icon.slug}>
+        <span
+          class="f-icono__svg"
+          set:html={`<svg viewBox="0 0 24 24" aria-hidden="true">${icon.svg}</svg>`}
+        />
+        <figcaption class="f-icono__label">{icon.label}</figcaption>
+      </figure>
+    ))
+  }
+</div>

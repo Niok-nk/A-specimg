@@ -1,0 +1,432 @@
+---
+import FichaTemplate from '../components/ficha/FichaTemplate.astro';
+import AppShell from '../components/layout/AppShell.astro';
+import Icon from '../components/ui/Icon.astro';
+---
+
+<AppShell title="Fichas" subtitle="Biblioteca de fichas técnicas" active="/fichas">
+  <button slot="actions" type="button" class="btn" id="new-ficha" data-permission="editar_ficha" hidden>
+    <Icon name="plus" size={16} />
+    Nueva ficha
+  </button>
+
+  <div class="toolbar">
+    <label class="search">
+      <Icon name="search" size={17} />
+      <input
+        class="search__input"
+        id="search"
+        type="search"
+        placeholder="Buscar por título, referencia o etiqueta"
+        autocomplete="off"
+      />
+    </label>
+    <p class="toolbar__count"><span id="count">—</span> fichas</p>
+  </div>
+
+  <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
+
+  <div class="grid" id="grid" aria-live="polite">
+    <div class="skeleton" style="height:320px;border-radius:16px"></div>
+    <div class="skeleton" style="height:320px;border-radius:16px"></div>
+    <div class="skeleton" style="height:320px;border-radius:16px"></div>
+  </div>
+
+  <div class="empty-state" id="empty" hidden>
+    <p class="empty-state__title">Todavía no hay fichas</p>
+    <p>Crea la primera y el editor la abre para diseñarla.</p>
+    <button type="button" class="btn" id="empty-new" data-permission="editar_ficha" hidden>
+      <Icon name="plus" size={16} /> Nueva ficha
+    </button>
+  </div>
+
+  <FichaTemplate />
+
+  <dialog class="dialog" id="new-dialog" aria-labelledby="new-dialog-title">
+    <form class="dialog__form" id="new-form" novalidate>
+      <header class="dialog__head">
+        <div>
+          <h2 class="dialog__title" id="new-dialog-title">Nueva ficha</h2>
+          <p class="muted">Empieza con el titular y la referencia; el resto se edita después.</p>
+        </div>
+        <button type="button" class="icon-btn dialog__close" id="close-dialog" aria-label="Cerrar">
+          <Icon name="x" size={18} />
+        </button>
+      </header>
+
+      <div class="alert alert--danger" id="form-error" role="alert" hidden></div>
+
+      <div class="field">
+        <label class="field__label" for="f-titular">Titular</label>
+        <input class="input" id="f-titular" name="titular" required minlength="2" maxlength="90" />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="f-referencia">Referencia</label>
+        <input
+          class="input"
+          id="f-referencia"
+          name="referencia"
+          required
+          minlength="2"
+          maxlength="40"
+          placeholder="JLC-XXXX"
+          spellcheck="false"
+        />
+        <span class="field__hint">Es la clave única de la ficha (también la usa el importador CSV).</span>
+      </div>
+
+      <footer class="dialog__foot">
+        <button type="button" class="btn btn--secondary" id="cancel-dialog">Cancelar</button>
+        <button type="submit" class="btn" id="create-ficha">Crear y editar</button>
+      </footer>
+    </form>
+  </dialog>
+</AppShell>
+
+<style>
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+
+  .search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1;
+    max-width: 440px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+
+  .search:focus-within {
+    border-color: var(--color-accent);
+    box-shadow: var(--ring);
+  }
+
+  .search__input {
+    flex: 1;
+    min-height: 40px;
+    border: 0;
+    background: none;
+    font-size: var(--text-sm);
+    color: var(--color-text);
+  }
+
+  .search__input:focus {
+    outline: none;
+  }
+
+  .toolbar__count {
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  :global(.fcard) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
+    transition:
+      box-shadow var(--transition),
+      transform var(--transition),
+      border-color var(--transition);
+  }
+
+  :global(.fcard:hover) {
+    border-color: var(--jlc-mist-300);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+
+  :global(.fcard__preview) {
+    display: block;
+    padding: var(--space-3);
+    background: linear-gradient(180deg, #eef4f7, #e2ecf1);
+  }
+
+  :global(.fcard__frame) {
+    border-radius: 10px;
+    box-shadow: 0 10px 24px -16px rgba(8, 27, 40, 0.5);
+  }
+
+  :global(.fcard__body) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  :global(.fcard__title) {
+    font-size: var(--text-md);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  :global(.fcard__ref) {
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  :global(.fcard__actions) {
+    display: flex;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+
+  :global(.fcard__status) {
+    align-self: flex-start;
+    margin-bottom: var(--space-1);
+  }
+
+  .empty-state :global(.btn) {
+    margin-top: var(--space-3);
+  }
+
+  /* Dialogo (mismo patron que Usuarios) */
+  .dialog {
+    width: min(480px, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    color: var(--color-text);
+  }
+
+  .dialog::backdrop {
+    background: rgba(8, 27, 40, 0.55);
+    backdrop-filter: blur(2px);
+  }
+
+  .dialog__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+
+  .dialog__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .dialog__title {
+    font-size: var(--text-xl);
+    letter-spacing: -0.025em;
+  }
+
+  .dialog__head p {
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+  }
+
+  .dialog__close {
+    display: grid;
+    color: var(--color-text-muted);
+  }
+
+  .dialog__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+</style>
+
+<script>
+  import type { Ficha } from '../lib/fichas';
+  import { emptyFicha } from '../lib/fichas';
+  import { ApiError, api, errorMessage } from '../lib/api';
+  import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
+  import { mountSheetFrames } from '../scripts/sheet-scale';
+  import { can, loadSession } from '../lib/session';
+
+  const session = await loadSession();
+
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const count = document.getElementById('count');
+  const search = document.getElementById('search') as HTMLInputElement | null;
+  const pageError = document.getElementById('page-error');
+
+  let items: Ficha[] = [];
+  let canEdit = false;
+
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className?: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function showError(message: string): void {
+    if (!pageError) return;
+    pageError.textContent = message;
+    pageError.hidden = false;
+  }
+
+  function buildCard(ficha: Ficha): HTMLElement {
+    const card = el('article', 'fcard');
+
+    const preview = el('a', 'fcard__preview');
+    preview.href = `/ficha?id=${encodeURIComponent(ficha.id)}`;
+    preview.setAttribute('aria-label', `Abrir ficha ${ficha.titular}`);
+
+    const frame = el('div', 'fcard__frame', undefined);
+    frame.setAttribute('data-sheet-frame', '');
+    const sheet = cloneSheetTemplate();
+    if (sheet) {
+      applyFicha(sheet, ficha);
+      frame.append(sheet);
+    }
+    preview.append(frame);
+
+    const body = el('div', 'fcard__body');
+    const badge = el('span', `badge fcard__status ${ficha.status === 'publicado' ? 'badge--success' : 'badge--warning'}`);
+    badge.textContent = ficha.status === 'publicado' ? 'Publicada' : 'Borrador';
+    const title = el('h2', 'fcard__title', `${ficha.titular}${ficha.subtitulo ? ` ${ficha.subtitulo}` : ''}`);
+    const ref = el('p', 'fcard__ref', `REF. ${ficha.referencia}`);
+    body.append(badge, title, ref);
+
+    const actions = el('div', 'fcard__actions');
+    const open = el('a', 'btn btn--secondary btn--sm', 'Abrir');
+    open.href = preview.href;
+    actions.append(open);
+    if (canEdit) {
+      const edit = el('a', 'btn btn--sm', 'Editar');
+      edit.href = `/editor?id=${encodeURIComponent(ficha.id)}`;
+      actions.append(edit);
+    }
+
+    card.append(preview, body, actions);
+    return card;
+  }
+
+  function render(): void {
+    if (!grid) return;
+
+    const query = (search?.value ?? '').trim().toLowerCase();
+    const list = query
+      ? items.filter((ficha) =>
+          `${ficha.titular} ${ficha.subtitulo ?? ''} ${ficha.referencia} ${ficha.tag ?? ''}`
+            .toLowerCase()
+            .includes(query),
+        )
+      : items;
+
+    grid.replaceChildren(...list.map(buildCard));
+    if (count) count.textContent = String(list.length);
+
+    if (empty) empty.hidden = list.length > 0;
+    mountSheetFrames(grid);
+  }
+
+  async function load(): Promise<void> {
+    try {
+      const response = await api.listFichas({ limit: 100 });
+      items = response.items;
+      render();
+    } catch (error) {
+      if (grid) grid.replaceChildren();
+      if (empty) empty.hidden = true;
+      showError(errorMessage(error));
+    }
+  }
+
+  // ------------------------------------------------------------ Dialogo
+  const dialog = document.getElementById('new-dialog') as HTMLDialogElement | null;
+  const form = document.getElementById('new-form') as HTMLFormElement | null;
+  const formError = document.getElementById('form-error');
+
+  function openDialog(): void {
+    if (!dialog || !form) return;
+    form.reset();
+    if (formError) formError.hidden = true;
+    dialog.showModal();
+    document.getElementById('f-titular')?.focus();
+  }
+
+  document.getElementById('new-ficha')?.addEventListener('click', openDialog);
+  document.getElementById('empty-new')?.addEventListener('click', openDialog);
+  document.getElementById('close-dialog')?.addEventListener('click', () => dialog?.close());
+  document.getElementById('cancel-dialog')?.addEventListener('click', () => dialog?.close());
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+
+    const data = new FormData(form);
+    const titular = String(data.get('titular') ?? '').trim();
+    const referencia = String(data.get('referencia') ?? '').trim();
+
+    const button = document.getElementById('create-ficha') as HTMLButtonElement | null;
+    if (button) button.disabled = true;
+
+    try {
+      const { ficha } = await api.createFicha({
+        ...emptyFicha(referencia, titular),
+        titular,
+        referencia,
+      });
+      window.location.assign(`/editor?id=${encodeURIComponent(ficha.id)}`);
+    } catch (error) {
+      if (formError) {
+        const details =
+          error instanceof ApiError && error.details?.length
+            ? ` (${error.details.map((d) => d.message).join(' ')})`
+            : '';
+        formError.textContent = `${errorMessage(error)}${details}`;
+        formError.hidden = false;
+      }
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  search?.addEventListener('input', render);
+
+  // --------------------------------------------------------------- Init
+  canEdit = can(session, 'editar_ficha');
+  if (session) {
+    await load();
+  }
+</script>

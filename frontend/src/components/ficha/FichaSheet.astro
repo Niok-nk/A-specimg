@@ -1,0 +1,240 @@
+---
+import type { Ficha } from '../../lib/fichas';
+import FichaBlockView from './FichaBlockView.astro';
+import JlcMarca from './JlcMarca.astro';
+import '../../styles/ficha.css';
+
+interface Props {
+  ficha: Ficha;
+}
+
+const { ficha } = Astro.props;
+const { layout } = ficha;
+---
+
+<article class:list={['sheet', `sheet--${ficha.fondo}`]} data-sheet data-ficha-id={ficha.id}>
+  <div class="sheet__bg" aria-hidden="true"></div>
+  <div class="sheet__grain" aria-hidden="true"></div>
+  <div class="sheet__floor" aria-hidden="true"></div>
+
+  <header class="sheet__header" aria-hidden="true"></header>
+  <div class="sheet__header-line" aria-hidden="true"></div>
+  <div class="sheet__brand"><JlcMarca /></div>
+
+  <div class="sheet__content">
+    <div
+      class="sheet__grid"
+      style={`grid-template-columns:${layout.ratio[0]}fr ${layout.ratio[1]}fr`}
+    >
+      <div class="sheet__zone sheet__zone--left" data-zone="left">
+        {layout.left.map((block) => <FichaBlockView id={block} ficha={ficha} />)}
+      </div>
+      <div class="sheet__zone sheet__zone--right" data-zone="right">
+        {layout.right.map((block) => <FichaBlockView id={block} ficha={ficha} />)}
+      </div>
+    </div>
+
+    <div class="sheet__band" data-zone="bottom" hidden={layout.bottom.length === 0}>
+      {layout.bottom.map((block) => <FichaBlockView id={block} ficha={ficha} />)}
+    </div>
+  </div>
+
+  <footer class="sheet__footer" aria-hidden="true"></footer>
+  <div class="sheet__footer-line" aria-hidden="true"></div>
+
+  <div class="sheet__cta">
+    <span class="cta__top"><i>≋</i> VIVE BIEN, <i>≋</i></span>
+    <span class="cta__bottom">vivemejor</span>
+  </div>
+</article>
+
+<style>
+  .sheet {
+    position: relative;
+    width: 1080px;
+    height: 1350px;
+    overflow: hidden;
+    isolation: isolate;
+    background: #cfdde5;
+    color: #14181b;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* --------------------------------------------------------- Fondo */
+  .sheet__bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .sheet--acero .sheet__bg {
+    background:
+      radial-gradient(90% 60% at 76% 12%, rgba(255, 255, 255, 0.7), transparent 62%),
+      linear-gradient(180deg, #b6c9d4 0%, #c8d8e1 44%, #d7e4ea 66%, #e3edf1 78%, #ccdde5 100%);
+  }
+
+  .sheet--hielo .sheet__bg {
+    background:
+      radial-gradient(90% 60% at 20% 8%, rgba(255, 255, 255, 0.75), transparent 62%),
+      linear-gradient(180deg, #c3d6e0 0%, #d2e2e9 46%, #dfebef 68%, #eaf2f5 80%, #d2e2ea 100%);
+  }
+
+  .sheet--grafito .sheet__bg {
+    background:
+      radial-gradient(90% 60% at 70% 10%, rgba(255, 255, 255, 0.45), transparent 60%),
+      linear-gradient(180deg, #9fb1ba 0%, #b3c4cc 46%, #c6d4da 68%, #d5e1e5 80%, #bccdd6 100%);
+  }
+
+  /* Textura de papel/pared */
+  .sheet__grain {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.055;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Piso con brillo */
+  .sheet__floor {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 0;
+    height: 38%;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(219, 232, 238, 0.5) 26%,
+      rgba(199, 217, 226, 0.6) 100%
+    );
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 16%);
+  }
+
+  /* -------------------------------------------------- Encabezado diagonal */
+  .sheet__header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    height: 250px;
+    background: linear-gradient(102deg, #17415c 0%, #123449 46%, #0e293c 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 38%, 0 86%);
+  }
+
+  .sheet__header-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    height: 254px;
+    background: linear-gradient(90deg, #ffffff 0%, #e2ecf1 55%, #b9cfda 100%);
+    clip-path: polygon(0 86.5%, 100% 38.5%, 100% 41.6%, 0 89.6%);
+  }
+
+  .sheet__brand {
+    position: absolute;
+    top: 20px;
+    left: 56px;
+    z-index: 3;
+  }
+
+  /* ---------------------------------------------------------- Contenido */
+  .sheet__content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 258px 64px 156px;
+  }
+
+  .sheet__grid {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 46px;
+    min-height: 0;
+  }
+
+  .sheet__zone {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .sheet__zone--left {
+    align-items: flex-start;
+  }
+
+  .sheet__band {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    flex: 0 0 auto;
+    padding-top: 22px;
+  }
+
+  /* En la franja inferior el texto puede ocupar todo el ancho. */
+  .sheet__band :global(.caract__body) {
+    max-width: 70ch;
+    font-size: 18px;
+  }
+
+  /* ------------------------------------------------------------ Pie */
+  .sheet__footer {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 2;
+    height: 220px;
+    background: linear-gradient(100deg, #143c55 0%, #0e2c40 52%, #1a5069 100%);
+    clip-path: polygon(0 100%, 100% 25%, 100% 100%);
+  }
+
+  .sheet__footer-line {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 1;
+    height: 224px;
+    background: linear-gradient(90deg, #eef6f9 0%, #ffffff 60%, #c9dce5 100%);
+    clip-path: polygon(0 96.4%, 100% 21.4%, 100% 25%, 0 100%);
+  }
+
+  .sheet__cta {
+    position: absolute;
+    right: 62px;
+    bottom: 38px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    color: #fff;
+    text-align: right;
+  }
+
+  .cta__top {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .cta__top i {
+    font-style: normal;
+    font-size: 0.85em;
+    opacity: 0.8;
+  }
+
+  .cta__bottom {
+    font-size: 62px;
+    font-weight: 700;
+    line-height: 0.92;
+    letter-spacing: -0.012em;
+  }
+</style>

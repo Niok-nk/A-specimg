@@ -1,0 +1,972 @@
+---
+import FichaTemplate from '../components/ficha/FichaTemplate.astro';
+import AppShell from '../components/layout/AppShell.astro';
+import Icon from '../components/ui/Icon.astro';
+---
+
+<AppShell title="Editor" subtitle="Contenido, composición y vista previa" active="/fichas">
+  <div slot="actions" class="editor-actions">
+    <a class="btn btn--secondary" id="view-link" href="#" hidden>
+      <Icon name="eye" size={15} />
+      Ver ficha
+    </a>
+    <button type="button" class="btn" id="save" disabled>
+      <Icon name="check" size={15} />
+      Guardar
+    </button>
+  </div>
+
+  <div class="alerts">
+    <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
+    <div class="alert alert--success" id="page-ok" role="status" hidden></div>
+  </div>
+
+  <div class="editor" id="editor" hidden>
+    <div class="editor__panel">
+      <section class="card">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title">Contenido</h2>
+            <p class="card__subtitle">Los cambios se reflejan al instante en la vista previa</p>
+          </div>
+          <span class="badge" id="version-badge">v1</span>
+        </header>
+        <div class="card__body form-grid">
+          <div class="field field--full">
+            <label class="field__label" for="e-titular">Titular</label>
+            <input class="input" id="e-titular" data-field-input="titular" maxlength="90" />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="e-subtitulo">Subtítulo</label>
+            <input class="input" id="e-subtitulo" data-field-input="subtitulo" maxlength="90" />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="e-referencia">Referencia</label>
+            <input class="input" id="e-referencia" data-field-input="referencia" maxlength="40" />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="e-tag">Etiqueta</label>
+            <input class="input" id="e-tag" data-field-input="tag" maxlength="40" placeholder="LANZAMIENTO" />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="e-fondo">Fondo</label>
+            <select class="select" id="e-fondo" data-field-input="fondo">
+              <option value="acero">Acero</option>
+              <option value="hielo">Hielo</option>
+              <option value="grafito">Grafito</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="e-destacado-valor">Dato destacado</label>
+            <input class="input" id="e-destacado-valor" data-field-input="destacadoValor" maxlength="24" placeholder="1200W" />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="e-destacado-etiqueta">Etiqueta del dato</label>
+            <input
+              class="input"
+              id="e-destacado-etiqueta"
+              data-field-input="destacadoEtiqueta"
+              maxlength="40"
+              placeholder="Potencia"
+            />
+          </div>
+
+          <div class="field field--full">
+            <label class="field__label" for="e-sello">Sello</label>
+            <input
+              class="input"
+              id="e-sello"
+              data-field-input="sello"
+              maxlength="140"
+              placeholder="INCLUYE CONTROL CON COMANDO DE VOZ"
+            />
+          </div>
+
+          <div class="field field--full">
+            <label class="field__label" for="e-caracteristicas">Características</label>
+            <textarea class="textarea" id="e-caracteristicas" data-field-input="caracteristicas" maxlength="1200"></textarea>
+            <span class="field__hint">Separa con “ / ”. Los saltos de línea se respetan.</span>
+          </div>
+
+          <div class="field field--full">
+            <label class="field__label" for="e-producto">Imagen de producto (URL)</label>
+            <input
+              class="input"
+              id="e-producto"
+              data-field-input="productoUrl"
+              maxlength="2048"
+              placeholder="https://…/producto.png"
+              spellcheck="false"
+            />
+            <span class="field__hint">Sin imagen se muestra un marco de reserva.</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="e-status">Estado</label>
+            <select class="select" id="e-status" data-field-input="status">
+              <option value="borrador">Borrador</option>
+              <option value="publicado">Publicada</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title">Composición</h2>
+            <p class="card__subtitle">Arrastra los bloques entre columnas o usa las flechas</p>
+          </div>
+        </header>
+        <div class="card__body">
+          <div class="zones">
+            <div class="zone">
+              <h3 class="zone__title">Izquierda</h3>
+              <ul class="zone__list" data-zone="left" role="list"></ul>
+            </div>
+            <div class="zone">
+              <h3 class="zone__title">Derecha</h3>
+              <ul class="zone__list" data-zone="right" role="list"></ul>
+            </div>
+            <div class="zone">
+              <h3 class="zone__title">Franja inferior</h3>
+              <ul class="zone__list" data-zone="bottom" role="list"></ul>
+            </div>
+          </div>
+
+          <div class="palette">
+            <h3 class="zone__title">Bloques sin usar</h3>
+            <div class="palette__list" id="palette"></div>
+          </div>
+
+          <div class="field ratio">
+            <label class="field__label" for="e-ratio">Proporción de columnas</label>
+            <input class="ratio__input" id="e-ratio" type="range" min="30" max="70" step="1" />
+            <span class="field__hint" id="ratio-label">52 / 48</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title">Iconos</h2>
+            <p class="card__subtitle">Toca para agregar o quitar; el orden de selección se conserva</p>
+          </div>
+        </header>
+        <div class="card__body icon-pickers">
+          <div>
+            <p class="field__label">Iconos 1</p>
+            <div class="picker" data-icon-picker="uno"></div>
+          </div>
+          <div>
+            <p class="field__label">Iconos 2</p>
+            <div class="picker" data-icon-picker="dos"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title">Especificaciones</h2>
+            <p class="card__subtitle">Medidas, consumo o certificaciones (máximo 6)</p>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" id="add-spec">
+            <Icon name="plus" size={14} /> Añadir
+          </button>
+        </header>
+        <div class="card__body" id="specs-editor"></div>
+      </section>
+    </div>
+
+    <aside class="editor__preview">
+      <div class="preview-sticky">
+        <div class="preview-frame" data-sheet-frame></div>
+        <p class="preview-hint">1080 × 1350 px · se actualiza en vivo</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="empty-state" id="loading">
+    <span class="spinner spinner--ink"></span>
+    <p>Cargando ficha…</p>
+  </div>
+
+  <FichaTemplate />
+</AppShell>
+
+<style>
+  .editor-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .alerts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .editor__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  .editor__preview {
+    position: sticky;
+    top: calc(var(--topbar-height) + var(--space-4));
+  }
+
+  .preview-sticky {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .preview-frame {
+    border-radius: 14px;
+    background: #e2ecf1;
+    box-shadow: 0 20px 50px -30px rgba(8, 27, 40, 0.6);
+  }
+
+  .preview-hint {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .field--full {
+    grid-column: 1 / -1;
+  }
+
+  .zones {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .zone {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .zone__title {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .zone__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 96px;
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    transition:
+      border-color var(--transition),
+      background var(--transition);
+  }
+
+  .zone__list[data-over='true'] {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  :global(.chip) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: grab;
+    box-shadow: var(--shadow-xs);
+  }
+
+  :global(.chip[data-dragging='true']) {
+    opacity: 0.5;
+  }
+
+  :global(.chip__label) {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.chip__handle) {
+    display: grid;
+    place-items: center;
+    width: 12px;
+    color: var(--color-text-muted);
+    flex: 0 0 auto;
+  }
+
+  :global(.chip__actions) {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  :global(.chip:hover .chip__actions),
+  :global(.chip:focus-within .chip__actions) {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    :global(.chip__actions) {
+      opacity: 1;
+    }
+  }
+
+  :global(.chip__btn) {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  :global(.chip__btn:hover) {
+    background: var(--jlc-mist-100);
+    color: var(--color-text);
+  }
+
+  :global(.chip__btn[disabled]) {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .palette {
+    margin-top: var(--space-5);
+  }
+
+  .palette__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .ratio {
+    margin-top: var(--space-5);
+    max-width: 320px;
+  }
+
+  .ratio__input {
+    width: 100%;
+    accent-color: var(--color-accent);
+  }
+
+  .icon-pickers {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  :global(.picker__item) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 72px;
+    padding: var(--space-2) 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-soft);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: center;
+    text-transform: uppercase;
+    transition:
+      border-color var(--transition),
+      background var(--transition),
+      color var(--transition);
+  }
+
+  :global(.picker__item svg) {
+    width: 22px;
+    height: 22px;
+  }
+
+  :global(.picker__item[aria-pressed='true']) {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    color: var(--jlc-teal-700);
+  }
+
+  :global(.spec-row) {
+    display: grid;
+    grid-template-columns: 1fr 1fr 36px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  @media (max-width: 1200px) {
+    .editor {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor__preview {
+      position: static;
+      order: -1;
+      max-width: 520px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .form-grid,
+    .zones {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import type { Ficha, FichaBlock, FichaZone } from '../lib/fichas';
+  import { BLOCK_LABEL, ZONE_LABEL } from '../lib/fichas';
+  import { ApiError, api, errorMessage } from '../lib/api';
+  import { FICHA_ICONS } from '../lib/iconos';
+  import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
+  import { mountSheetFrames } from '../scripts/sheet-scale';
+  import { can, loadSession } from '../lib/session';
+
+  const session = await loadSession();
+  const params = new URLSearchParams(window.location.search);
+  const fichaId = params.get('id');
+
+  const editor = document.getElementById('editor');
+  const loading = document.getElementById('loading');
+  const pageError = document.getElementById('page-error');
+  const pageOk = document.getElementById('page-ok');
+  const saveButton = document.getElementById('save') as HTMLButtonElement | null;
+  const viewLink = document.getElementById('view-link') as HTMLAnchorElement | null;
+  const versionBadge = document.getElementById('version-badge');
+
+  let ficha: Ficha | null = null;
+  let dirty = false;
+  let specCount = 0;
+
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className?: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function showError(message: string): void {
+    if (!pageError) return;
+    pageError.textContent = message;
+    pageError.hidden = false;
+  }
+
+  function showOk(message: string): void {
+    if (!pageOk) return;
+    pageOk.textContent = message;
+    pageOk.hidden = false;
+    window.setTimeout(() => {
+      if (pageOk) pageOk.hidden = true;
+    }, 3200);
+  }
+
+  function clearAlerts(): void {
+    if (pageError) pageError.hidden = true;
+    if (pageOk) pageOk.hidden = true;
+  }
+
+  function previewSheet(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-sheet-frame] [data-sheet]');
+  }
+
+  function refresh(): void {
+    if (!ficha) return;
+    const sheet = previewSheet();
+    if (sheet) applyFicha(sheet, ficha);
+    markDirty();
+  }
+
+  function markDirty(): void {
+    dirty = true;
+    if (saveButton) saveButton.disabled = false;
+  }
+
+  // ------------------------------------------------------------- Formulario
+  function fillForm(): void {
+    if (!ficha) return;
+
+    document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+      '[data-field-input]',
+    ).forEach((input) => {
+      const key = input.dataset.fieldInput as keyof Ficha;
+      const value = ficha ? ficha[key] : '';
+      input.value = value === null || value === undefined ? '' : String(value);
+    });
+
+    const ratio = document.getElementById('e-ratio') as HTMLInputElement | null;
+    if (ratio) ratio.value = String(ficha.layout.ratio[0]);
+    updateRatioLabel();
+
+    if (versionBadge) versionBadge.textContent = `v${ficha.version}`;
+    if (viewLink) {
+      viewLink.hidden = false;
+      viewLink.href = `/ficha?id=${encodeURIComponent(ficha.id)}`;
+    }
+  }
+
+  document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+    '[data-field-input]',
+  ).forEach((input) => {
+    const handler = () => {
+      if (!ficha) return;
+      const key = input.dataset.fieldInput as keyof Ficha;
+      const raw = input.value;
+      const value = raw === '' && key !== 'caracteristicas' && key !== 'titular' && key !== 'referencia' ? null : raw;
+      (ficha as unknown as Record<string, unknown>)[key] = value;
+      refresh();
+      if (key === 'fondo') renderIconsPickers();
+    };
+    input.addEventListener('input', handler);
+    input.addEventListener('change', handler);
+  });
+
+  function updateRatioLabel(): void {
+    const label = document.getElementById('ratio-label');
+    const ratio = document.getElementById('e-ratio') as HTMLInputElement | null;
+    if (!label || !ratio || !ficha) return;
+    const left = Number(ratio.value);
+    label.textContent = `${left} / ${100 - left}`;
+  }
+
+  document.getElementById('e-ratio')?.addEventListener('input', (event) => {
+    if (!ficha) return;
+    const left = Number((event.target as HTMLInputElement).value);
+    ficha.layout = { ...ficha.layout, ratio: [left, 100 - left] };
+    updateRatioLabel();
+    refresh();
+  });
+
+  // -------------------------------------------------------------- Composición
+  function renderComposition(): void {
+    if (!ficha) return;
+
+    (['left', 'right', 'bottom'] as const).forEach((zone) => {
+      const list = document.querySelector<HTMLElement>(`.zone__list[data-zone="${zone}"]`);
+      if (!list) return;
+
+      const children = ficha!.layout[zone].map((block) => buildChip(block, zone));
+      list.replaceChildren(...children);
+      list.hidden = false;
+    });
+
+    const used = new Set<FichaBlock>([
+      ...ficha.layout.left,
+      ...ficha.layout.right,
+      ...ficha.layout.bottom,
+    ]);
+
+    const palette = document.getElementById('palette');
+    if (palette) {
+      const missing = (Object.keys(BLOCK_LABEL) as FichaBlock[]).filter((block) => !used.has(block));
+      palette.replaceChildren(
+        ...missing.map((block) => {
+          const button = el('button', 'btn btn--secondary btn--sm', `+ ${BLOCK_LABEL[block]}`);
+          button.type = 'button';
+          button.addEventListener('click', () => addBlock(block));
+          return button;
+        }),
+      );
+
+      if (missing.length === 0) {
+        palette.append(el('p', 'field__hint', 'Todos los bloques están en uso.'));
+      }
+    }
+  }
+
+  function buildChip(block: FichaBlock, zone: FichaZone): HTMLLIElement {
+    const item = el('li', 'chip');
+    item.draggable = true;
+    item.dataset.block = block;
+    item.dataset.zone = zone;
+
+    const handle = el('span', 'chip__handle');
+    handle.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/></svg>';
+    handle.setAttribute('aria-hidden', 'true');
+
+    const label = el('span', 'chip__label', BLOCK_LABEL[block]);
+
+    const actions = el('div', 'chip__actions');
+    const zones: FichaZone[] = ['left', 'right', 'bottom'];
+    for (const target of zones) {
+      const button = el('button', 'chip__btn', zoneGlyph(target));
+      button.type = 'button';
+      button.dataset.move = target;
+      button.title = `Mover a ${ZONE_LABEL[target]}`;
+      button.setAttribute('aria-label', `Mover ${BLOCK_LABEL[block]} a ${ZONE_LABEL[target]}`);
+      button.disabled = target === zone;
+      button.addEventListener('click', () => moveBlock(block, zone, target));
+      actions.append(button);
+    }
+
+    const remove = el('button', 'chip__btn', '×');
+    remove.type = 'button';
+    remove.dataset.remove = 'true';
+    remove.title = 'Quitar de la ficha';
+    remove.setAttribute('aria-label', `Quitar ${BLOCK_LABEL[block]}`);
+    remove.addEventListener('click', () => removeBlock(block));
+    actions.append(remove);
+
+    item.append(handle, label, actions);
+
+    item.addEventListener('dragstart', (event) => {
+      event.dataTransfer?.setData('text/plain', block);
+      event.dataTransfer?.setData('application/x-block-zone', zone);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+      item.dataset.dragging = 'true';
+    });
+    item.addEventListener('dragend', () => {
+      delete item.dataset.dragging;
+    });
+
+    return item;
+  }
+
+  function zoneGlyph(zone: FichaZone): string {
+    if (zone === 'left') return '←';
+    if (zone === 'right') return '→';
+    return '↓';
+  }
+
+  function findZone(block: FichaBlock): FichaZone | null {
+    if (!ficha) return null;
+    if (ficha.layout.left.includes(block)) return 'left';
+    if (ficha.layout.right.includes(block)) return 'right';
+    if (ficha.layout.bottom.includes(block)) return 'bottom';
+    return null;
+  }
+
+  function removeFromLayout(block: FichaBlock): void {
+    if (!ficha) return;
+    ficha.layout = {
+      ...ficha.layout,
+      left: ficha.layout.left.filter((item) => item !== block),
+      right: ficha.layout.right.filter((item) => item !== block),
+      bottom: ficha.layout.bottom.filter((item) => item !== block),
+    };
+  }
+
+  function moveBlock(block: FichaBlock, from: FichaZone | null, to: FichaZone, before?: FichaBlock): void {
+    if (!ficha) return;
+    removeFromLayout(block);
+
+    const list = [...ficha.layout[to]];
+    const index = before ? list.indexOf(before) : -1;
+    if (index >= 0) list.splice(index, 0, block);
+    else list.push(block);
+
+    ficha.layout = { ...ficha.layout, [to]: list };
+    renderComposition();
+    refresh();
+  }
+
+  function addBlock(block: FichaBlock): void {
+    moveBlock(block, null, 'right');
+  }
+
+  function removeBlock(block: FichaBlock): void {
+    if (!ficha) return;
+    removeFromLayout(block);
+    renderComposition();
+    refresh();
+  }
+
+  document.querySelectorAll<HTMLElement>('.zone__list').forEach((list) => {
+    const zone = list.dataset.zone as FichaZone;
+
+    list.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      list.dataset.over = 'true';
+    });
+    list.addEventListener('dragleave', () => {
+      delete list.dataset.over;
+    });
+    list.addEventListener('drop', (event) => {
+      event.preventDefault();
+      delete list.dataset.over;
+
+      const block = event.dataTransfer?.getData('text/plain') as FichaBlock | undefined;
+      if (!block) return;
+
+      const target = (event.target as HTMLElement).closest<HTMLElement>('.chip');
+      const before = target?.dataset.block as FichaBlock | undefined;
+
+      moveBlock(block, findZone(block), zone, before);
+    });
+  });
+
+  // ----------------------------------------------------------------- Iconos
+  function renderIconsPickers(): void {
+    if (!ficha) return;
+
+    document.querySelectorAll<HTMLElement>('[data-icon-picker]').forEach((picker) => {
+      const which = picker.dataset.iconPicker;
+      const selected = which === 'uno' ? ficha!.iconosUno : ficha!.iconosDos;
+
+      picker.replaceChildren(
+        ...FICHA_ICONS.map((icon) => {
+          const button = el('button', 'picker__item');
+          button.type = 'button';
+          button.dataset.slug = icon.slug;
+          button.setAttribute('aria-pressed', String(selected.includes(icon.slug)));
+          button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon.svg}</svg><span>${icon.label}</span>`;
+          button.addEventListener('click', () => toggleIcon(which === 'uno' ? 'uno' : 'dos', icon.slug));
+          return button;
+        }),
+      );
+    });
+  }
+
+  function toggleIcon(which: 'uno' | 'dos', slug: string): void {
+    if (!ficha) return;
+    const key = which === 'uno' ? 'iconosUno' : 'iconosDos';
+    const current = ficha[key];
+    ficha[key] = current.includes(slug)
+      ? current.filter((item) => item !== slug)
+      : [...current, slug];
+
+    renderIconsPickers();
+    refresh();
+  }
+
+  // -------------------------------------------------------- Especificaciones
+  function renderSpecs(): void {
+    if (!ficha) return;
+    const container = document.getElementById('specs-editor');
+    if (!container) return;
+
+    specCount = ficha.especificaciones.length;
+
+    if (specCount === 0) {
+      container.replaceChildren(el('p', 'field__hint', 'Sin especificaciones. Usa “Añadir”.'));
+      return;
+    }
+
+    container.replaceChildren(
+      ...ficha.especificaciones.map((spec, index) => {
+        const row = el('div', 'spec-row');
+
+        const label = el('input', 'input');
+        label.value = spec.etiqueta;
+        label.placeholder = 'Ancho';
+        label.maxLength = 40;
+        label.setAttribute('aria-label', `Etiqueta ${index + 1}`);
+
+        const value = el('input', 'input');
+        value.value = spec.valor;
+        value.placeholder = '1.200 mm';
+        value.maxLength = 60;
+        value.setAttribute('aria-label', `Valor ${index + 1}`);
+
+        const remove = el('button', 'btn btn--ghost btn--sm', '×');
+        remove.type = 'button';
+        remove.title = 'Quitar';
+        remove.setAttribute('aria-label', `Quitar especificación ${index + 1}`);
+
+        const sync = () => {
+          if (!ficha) return;
+          const specs = [...ficha.especificaciones];
+          specs[index] = { etiqueta: label.value, valor: value.value };
+          ficha.especificaciones = specs;
+          refresh();
+        };
+        label.addEventListener('input', sync);
+        value.addEventListener('input', sync);
+
+        remove.addEventListener('click', () => {
+          if (!ficha) return;
+          ficha.especificaciones = ficha.especificaciones.filter((_, i) => i !== index);
+          renderSpecs();
+          refresh();
+        });
+
+        row.append(label, value, remove);
+        return row;
+      }),
+    );
+  }
+
+  document.getElementById('add-spec')?.addEventListener('click', () => {
+    if (!ficha || ficha.especificaciones.length >= 6) return;
+    ficha.especificaciones = [...ficha.especificaciones, { etiqueta: '', valor: '' }];
+    renderSpecs();
+    refresh();
+    const inputs = document.querySelectorAll<HTMLInputElement>('.spec-row input');
+    inputs[inputs.length - 2]?.focus();
+  });
+
+  // ----------------------------------------------------------------- Guardar
+  function toPayload(source: Ficha) {
+    return {
+      version: source.version,
+      referencia: source.referencia,
+      titular: source.titular,
+      subtitulo: source.subtitulo,
+      tag: source.tag,
+      caracteristicas: source.caracteristicas,
+      destacadoValor: source.destacadoValor,
+      destacadoEtiqueta: source.destacadoEtiqueta,
+      sello: source.sello,
+      especificaciones: source.especificaciones,
+      iconosUno: source.iconosUno,
+      iconosDos: source.iconosDos,
+      productoUrl: source.productoUrl,
+      fondo: source.fondo,
+      layout: source.layout,
+      status: source.status,
+    };
+  }
+
+  async function save(): Promise<void> {
+    if (!ficha || !saveButton) return;
+
+    clearAlerts();
+    saveButton.disabled = true;
+
+    try {
+      const { ficha: updated } = await api.updateFicha(ficha.id, toPayload(ficha));
+      ficha = updated;
+      dirty = false;
+      fillForm();
+      renderComposition();
+      renderIconsPickers();
+      renderSpecs();
+      refresh();
+      dirty = false;
+      saveButton.disabled = true;
+      showOk(`Guardado · versión ${updated.version}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'version_conflict') {
+        showError(
+          'Otra persona guardó cambios en esta ficha. Recarga para ver la versión más reciente.',
+        );
+      } else {
+        showError(errorMessage(error));
+      }
+      saveButton.disabled = false;
+    }
+  }
+
+  saveButton?.addEventListener('click', () => {
+    void save();
+  });
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      if (dirty) void save();
+    }
+  });
+
+  // ------------------------------------------------------------------- Init
+  async function init(): Promise<void> {
+    if (!session) return;
+
+    if (!can(session, 'editar_ficha')) {
+      showError('Tu rol no puede editar fichas.');
+      if (loading) loading.hidden = true;
+      return;
+    }
+
+    if (!fichaId) {
+      showError('Falta el identificador de la ficha.');
+      if (loading) loading.hidden = true;
+      return;
+    }
+
+    try {
+      const { ficha: loaded } = await api.getFicha(fichaId);
+      ficha = loaded;
+
+      const frame = document.querySelector<HTMLElement>('[data-sheet-frame]');
+      const sheet = cloneSheetTemplate();
+      if (frame && sheet) {
+        applyFicha(sheet, ficha);
+        frame.append(sheet);
+        mountSheetFrames(document);
+      }
+
+      fillForm();
+      renderComposition();
+      renderIconsPickers();
+      renderSpecs();
+
+      const heading = document.querySelector<HTMLElement>('.topbar__title');
+      if (heading) heading.textContent = ficha.titular || 'Editor';
+
+      if (loading) loading.hidden = true;
+      if (editor) editor.hidden = false;
+    } catch (error) {
+      showError(errorMessage(error));
+      if (loading) loading.hidden = true;
+    }
+  }
+
+  await init();
+</script>

@@ -1,0 +1,83 @@
+/*
+ * Estilos globales del contenido de la ficha que el editor crea en tiempo de
+ * ejecucion (figuras de iconos y filas de especificaciones clonadas).
+ * Usan prefijo `f-` para no colisionar con la UI del panel.
+ */
+
+/* Marco que escala el lienzo 1080x1350 */
+[data-sheet-frame] {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+[data-sheet-frame] > [data-sheet] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  transform: scale(var(--sheet-scale, 1));
+  pointer-events: none;
+}
+
+.f-iconos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 26px 30px;
+}
+
+.f-icono {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100px;
+  margin: 0;
+}
+
+.f-icono__svg {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: #14202a;
+}
+
+.f-icono__svg svg {
+  width: 100%;
+  height: 100%;
+}
+
+.f-icono__label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #16202a;
+}
+
+.f-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.f-spec__label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(20, 32, 42, 0.6);
+}
+
+.f-spec__value {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  color: #14181b;
+}

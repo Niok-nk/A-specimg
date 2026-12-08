@@ -6,6 +6,8 @@
  * envia con `credentials: 'include'`.
  */
 
+import type { Ficha } from './fichas';
+
 export type Role = 'admin' | 'creador' | 'visitante';
 
 export type Permission =
@@ -140,6 +142,42 @@ export const api = {
 
   rolesCatalog(): Promise<RolesCatalog> {
     return request<RolesCatalog>('/meta/roles');
+  },
+
+  // ---------------------------------------------------------------- Fichas
+  listFichas(params: { q?: string; status?: string; limit?: number; offset?: number } = {}) {
+    const search = new URLSearchParams();
+    if (params.q) search.set('q', params.q);
+    if (params.status) search.set('status', params.status);
+    if (params.limit !== undefined) search.set('limit', String(params.limit));
+    if (params.offset !== undefined) search.set('offset', String(params.offset));
+    const suffix = search.toString();
+
+    return request<{ items: Ficha[]; total: number; limit: number; offset: number }>(
+      suffix ? `/fichas?${suffix}` : '/fichas',
+    );
+  },
+
+  getFicha(id: string): Promise<{ ficha: Ficha }> {
+    return request<{ ficha: Ficha }>(`/fichas/${encodeURIComponent(id)}`);
+  },
+
+  createFicha(input: Partial<Ficha>): Promise<{ ficha: Ficha }> {
+    return request<{ ficha: Ficha }>('/fichas', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateFicha(id: string, input: Partial<Ficha> & { version: number }): Promise<{ ficha: Ficha }> {
+    return request<{ ficha: Ficha }>(`/fichas/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+
+  archiveFicha(id: string): Promise<null> {
+    return request<null>(`/fichas/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 };
 

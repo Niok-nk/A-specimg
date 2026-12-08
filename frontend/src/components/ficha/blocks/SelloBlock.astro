@@ -1,0 +1,33 @@
+---
+import type { Ficha } from '../../../lib/fichas';
+
+interface Props {
+  ficha: Ficha;
+}
+const { ficha } = Astro.props;
+---
+
+<div class="blk sello" data-block="sello" hidden={!ficha.sello}>
+  <p class="sello__text" data-field="sello">{ficha.sello}</p>
+</div>
+
+<style>
+  .sello {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .sello__text {
+    margin: 0;
+    padding: 12px 20px;
+    max-width: 360px;
+    border: 2px solid #16324a;
+    background: rgba(233, 241, 245, 0.85);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #16324a;
+  }
+</style>

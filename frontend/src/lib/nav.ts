@@ -18,7 +18,9 @@ export type IconName =
   | 'eye'
   | 'eye-off'
   | 'arrow-right'
-  | 'shield';
+  | 'shield'
+  | 'search'
+  | 'drag';
 
 export interface NavItem {
   href: string;
@@ -32,7 +34,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { href: '/', label: 'Panel', icon: 'grid' },
-  { href: '/fichas', label: 'Fichas', icon: 'layers', permission: 'ver_ficha', soon: true },
+  { href: '/fichas', label: 'Fichas', icon: 'layers', permission: 'ver_ficha' },
   { href: '/importar', label: 'Importar CSV', icon: 'upload', permission: 'importar_csv', soon: true },
   {
     href: '/exportaciones',

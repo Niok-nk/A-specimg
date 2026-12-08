@@ -1,0 +1,50 @@
+---
+import type { Ficha, FichaBlock } from '../../lib/fichas';
+import CaracteristicasBlock from './blocks/CaracteristicasBlock.astro';
+import DestacadoBlock from './blocks/DestacadoBlock.astro';
+import EspecificacionesBlock from './blocks/EspecificacionesBlock.astro';
+import IconosBlock from './blocks/IconosBlock.astro';
+import ProductoBlock from './blocks/ProductoBlock.astro';
+import ReferenciaBlock from './blocks/ReferenciaBlock.astro';
+import SelloBlock from './blocks/SelloBlock.astro';
+import TagBlock from './blocks/TagBlock.astro';
+import TitularBlock from './blocks/TitularBlock.astro';
+
+interface Props {
+  id: FichaBlock;
+  ficha: Ficha;
+}
+
+const { id, ficha } = Astro.props;
+---
+
+{
+  id === 'titular' && <TitularBlock ficha={ficha} />
+}
+{
+  id === 'referencia' && <ReferenciaBlock ficha={ficha} />
+}
+{
+  id === 'tag' && <TagBlock ficha={ficha} />
+}
+{
+  id === 'destacado' && <DestacadoBlock ficha={ficha} />
+}
+{
+  id === 'caracteristicas' && <CaracteristicasBlock ficha={ficha} />
+}
+{
+  id === 'iconosUno' && <IconosBlock ficha={ficha} which="uno" />
+}
+{
+  id === 'iconosDos' && <IconosBlock ficha={ficha} which="dos" />
+}
+{
+  id === 'especificaciones' && <EspecificacionesBlock ficha={ficha} />
+}
+{
+  id === 'sello' && <SelloBlock ficha={ficha} />
+}
+{
+  id === 'producto' && <ProductoBlock ficha={ficha} />
+}
