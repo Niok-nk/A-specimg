@@ -97,14 +97,45 @@ cookie es first-party igual que en producción.
 | `POST /api/users` | `gestionar_usuarios` | Alta con rol |
 | `PATCH /api/users/:id` | `gestionar_usuarios` | Rol, estado, nombre o clave |
 | `GET /api/meta/roles` | `gestionar_usuarios` | Catálogo de roles y permisos |
+| `GET /api/fichas` | `ver_ficha` | Listado paginado con búsqueda (`q`) |
+| `GET /api/fichas/:id` | `ver_ficha` | Detalle de una ficha |
+| `POST /api/fichas` | `editar_ficha` | Alta (referencia única) |
+| `PATCH /api/fichas/:id` | `editar_ficha` | Actualización con versión optimista (`version`) |
+| `DELETE /api/fichas/:id` | `eliminar_ficha` | Archivo lógico (soft delete) |
 
 Errores con formato estable: `{ "error": { "code", "message", "details"? } }`
 · `401` sin sesión · `403` sin permiso · `409` conflicto · `422` validación.
 
 ---
 
-## Roles y permisos
+## Fichas
 
+El módulo central. Una ficha es un **lienzo fijo de 1080 × 1350 px** (4:5) con
+tres zonas de bloques: `left`, `right` y `bottom`.
+
+- **Bloques**: `titular`, `referencia`, `tag`, `destacado`, `caracteristicas`,
+  `iconosUno`, `iconosDos`, `especificaciones`, `sello`, `producto`.
+- **Layout** guardado como JSON (`{ left, right, bottom, ratio }`); la
+  proporción de columnas va de 30/70 a 70/30.
+- **Render**: `components/ficha/FichaSheet.astro` dibuja el lienzo y
+  `lib/render-ficha.ts` lo rellena en cliente moviendo los nodos de la
+  plantilla oculta (`FichaTemplate.astro`). Una sola fuente de markup para
+  listado, detalle y editor.
+- **Páginas**: `/fichas` (biblioteca), `/ficha?id=…` (vista) y
+  `/editor?id=…` (editor con drag & drop, iconos, especificaciones y vista
+  previa en vivo).
+- **Versión optimista**: cada `PATCH` envía `version`; si otra persona guardó
+  antes, responde `409 version_conflict`.
+- **Imágenes**: `productoUrl` acepta http(s) o data URL. Sin imagen se dibuja
+  un marco de reserva.
+
+Los 5 ejemplos del seed (`AIR FRYER`, `TELEVISOR`, `PARLANTE`, `VITRINA`,
+`NEVERA`) reproducen la composición de `referencias/`. El seed **no sobrescribe**
+fichas existentes.
+
+---
+
+## Roles y permisos
 | Permiso | admin | creador | visitante |
 |---|:-:|:-:|:-:|
 | `ver_ficha` | ✅ | ✅ | ✅ |
@@ -160,12 +191,12 @@ la cookie sigue siendo first-party.
 
 ## Próximas fases
 
-1. Modelo de fichas (`Ficha`, `Asset`, `Icon`, `Tag`, `Template`) y CRUD.
-2. Editor de dos columnas con drag & drop y vista previa fiel.
-3. Motor de render PNG/PDF (Satori + resvg) y exportación individual.
-4. Importador CSV con dry-run y reporte por fila.
-5. Exportación masiva con cola en base y subida a Google Drive.
+1. Motor de render PNG/PDF (Satori + resvg) y exportación individual.
+2. Importador CSV con dry-run y reporte por fila.
+3. Exportación masiva con cola en base y subida a Google Drive.
+4. Subida de assets (fondos e imágenes de producto) con validación y
+   sanitización, en lugar de solo URL.
+5. Paginación del listado (hoy trae las 100 fichas más recientes).
 
-El diseño de las fichas se implementará sobre `src/styles/tokens.css` (paleta y
-tipografía extraídas de `referencias/`) para que la vista previa del editor y el
-render del servidor compartan los mismos tokens.
+La vista previa del editor y el futuro render del servidor comparten los tokens
+de `src/styles/tokens.css` y `src/styles/ficha.css`.
