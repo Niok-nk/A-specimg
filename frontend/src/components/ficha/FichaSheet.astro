@@ -17,11 +17,11 @@ const { layout } = ficha;
   <div class="sheet__grain" aria-hidden="true"></div>
   <div class="sheet__floor" aria-hidden="true"></div>
 
-  <header class="sheet__header" aria-hidden="true" data-default-header></header>
-  <div class="sheet__header-line" aria-hidden="true" data-default-header></div>
-  <div class="sheet__brand" data-default-header><JlcMarca /></div>
+  <header class="sheet__header" aria-hidden="true"></header>
+  <div class="sheet__header-line" aria-hidden="true"></div>
+  <div class="sheet__brand" data-default-brand><JlcMarca /></div>
 
-  <img class="sheet__custom sheet__custom--header" data-custom-header alt="" hidden />
+  <img class="sheet__logo sheet__logo--header" data-custom-header alt="" hidden />
 
   <div class="sheet__content">
     <div
@@ -41,15 +41,15 @@ const { layout } = ficha;
     </div>
   </div>
 
-  <footer class="sheet__footer" aria-hidden="true" data-default-footer></footer>
-  <div class="sheet__footer-line" aria-hidden="true" data-default-footer></div>
+  <footer class="sheet__footer" aria-hidden="true"></footer>
+  <div class="sheet__footer-line" aria-hidden="true"></div>
 
-  <div class="sheet__cta" data-default-footer>
+  <div class="sheet__cta">
     <span class="cta__top"><i>≋</i> VIVE BIEN, <i>≋</i></span>
     <span class="cta__bottom">vivemejor</span>
   </div>
 
-  <img class="sheet__custom sheet__custom--footer" data-custom-footer alt="" hidden />
+  <img class="sheet__logo sheet__logo--footer" data-custom-footer alt="" hidden />
 </article>
 
 <style>
@@ -222,26 +222,26 @@ const { layout } = ficha;
     text-align: right;
   }
 
-  /* ------------------------------------------------- Encabezado/pie propios */
-  .sheet__custom {
+  /* ------------------------------------------- Logos de encabezado y pie */
+  .sheet__logo {
     position: absolute;
-    left: 0;
-    width: 100%;
-    z-index: 2;
+    z-index: 4;
+    left: calc(56px + var(--logo-x, 0px));
+    width: calc(170px * var(--logo-scale, 1));
+    height: calc(170px * var(--logo-scale, 1));
     object-fit: contain;
+    object-position: left center;
     pointer-events: none;
   }
 
-  .sheet__custom--header {
-    top: 0;
-    height: 250px;
-    object-position: left top;
+  .sheet__logo--header {
+    top: 22px;
   }
 
-  .sheet__custom--footer {
-    bottom: 0;
-    height: 220px;
-    object-position: left bottom;
+  .sheet__logo--footer {
+    bottom: 26px;
+    width: calc(140px * var(--logo-scale, 1));
+    height: calc(140px * var(--logo-scale, 1));
   }
 
   /* Con fondo propio no se superponen el piso ni el grano */

@@ -31,9 +31,46 @@ export interface FichaSpec {
   valor: string;
 }
 
+export const GRUPO_COLORS = ['teal', 'navy', 'amber', 'rose', 'violet', 'slate'] as const;
+export type GrupoColor = (typeof GRUPO_COLORS)[number];
+
+/** Grupo = coleccion de fichas + tema visual compartido. */
+export interface FichaGrupo {
+  id: string;
+  name: string;
+  color: string;
+  position: number;
+  headerUrl: string | null;
+  headerX: number;
+  headerScale: number;
+  footerUrl: string | null;
+  footerX: number;
+  footerScale: number;
+  fondoUrl: string | null;
+  fichas?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type FichaGrupoSummary = Pick<
+  FichaGrupo,
+  | 'id'
+  | 'name'
+  | 'color'
+  | 'headerUrl'
+  | 'headerX'
+  | 'headerScale'
+  | 'footerUrl'
+  | 'footerX'
+  | 'footerScale'
+  | 'fondoUrl'
+>;
+
 export interface Ficha {
   id: string;
   referencia: string;
+  /** Codigo unico de producto (opcional, distinto de la referencia). */
+  sku: string | null;
   titular: string;
   subtitulo: string | null;
   tag: string | null;
@@ -45,16 +82,12 @@ export interface Ficha {
   iconosUno: string[];
   iconosDos: string[];
   productoUrl: string | null;
-  /** SVG del encabezado; reemplaza la banda navy y la marca. */
-  headerUrl: string | null;
-  /** SVG del pie; reemplaza la banda y el CTA. */
-  footerUrl: string | null;
-  /** Imagen WebP de fondo a sangre. */
-  fondoUrl: string | null;
   fondo: string;
   layout: FichaLayout;
   version: number;
   status: 'borrador' | 'publicado';
+  grupoId: string | null;
+  grupo: FichaGrupoSummary | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -94,6 +127,7 @@ export const FONDO_LABEL: Record<string, string> = {
 export function emptyFicha(referencia: string, titular: string): Omit<Ficha, 'id' | 'version' | 'createdAt' | 'updatedAt'> {
   return {
     referencia,
+    sku: null,
     titular,
     subtitulo: null,
     tag: null,
@@ -105,11 +139,10 @@ export function emptyFicha(referencia: string, titular: string): Omit<Ficha, 'id
     iconosUno: [],
     iconosDos: [],
     productoUrl: null,
-    headerUrl: null,
-    footerUrl: null,
-    fondoUrl: null,
     fondo: 'acero',
     layout: DEFAULT_LAYOUT,
     status: 'borrador',
+    grupoId: null,
+    grupo: null,
   };
 }

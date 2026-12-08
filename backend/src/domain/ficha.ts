@@ -7,6 +7,8 @@
  * editar con drag and drop sin posiciones libres en pixeles.
  */
 
+import type { FichaGrupoSummary } from './grupo.js';
+
 export const FICHA_BLOCKS = [
   'titular',
   'referencia',
@@ -39,6 +41,8 @@ export interface FichaSpec {
 
 export interface FichaContent {
   referencia: string;
+  /** Codigo unico de producto (opcional, distinto de la referencia). */
+  sku: string | null;
   titular: string;
   subtitulo: string | null;
   tag: string | null;
@@ -50,12 +54,6 @@ export interface FichaContent {
   iconosUno: string[];
   iconosDos: string[];
   productoUrl: string | null;
-  /** SVG del encabezado; reemplaza la banda navy y la marca. */
-  headerUrl: string | null;
-  /** SVG del pie; reemplaza la banda y el CTA. */
-  footerUrl: string | null;
-  /** Imagen WebP de fondo a sangre. */
-  fondoUrl: string | null;
   fondo: string;
 }
 
@@ -64,6 +62,9 @@ export interface FichaRecord extends FichaContent {
   layout: FichaLayout;
   version: number;
   status: string;
+  grupoId: string | null;
+  /** Grupo con su presentacion (encabezado, pie y fondo compartidos). */
+  grupo: FichaGrupoSummary | null;
   createdAt: Date;
   updatedAt: Date;
 }

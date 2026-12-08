@@ -6,6 +6,7 @@ import type { Authorizer } from '../../domain/authorizer.js';
 import { FICHA_BLOCKS, FICHA_STATUS, FONDOS, type FichaBlock } from '../../domain/ficha.js';
 import { requirePermission } from '../middleware/require-permission.js';
 import { parseInput } from '../lib/validation.js';
+import { imageUrlSchema } from '../lib/schemas.js';
 
 const blockEnum = z.enum(FICHA_BLOCKS);
 
@@ -27,20 +28,6 @@ const iconSchema = z
   .max(30)
   .regex(/^[a-z0-9-]+$/, 'Icono invalido.');
 
-/** URL de imagen: http(s), ruta local o data URL de imagen. */
-const imageUrlSchema = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine(
-    (value) =>
-      value === '' ||
-      value.startsWith('/') ||
-      /^https?:\/\//i.test(value) ||
-      /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(value),
-    'Debe ser una URL http(s), una ruta local o una imagen data:',
-  );
-
 const nullableText = (max: number) =>
   z
     .string()
@@ -61,6 +48,16 @@ const contentFields = {
     .min(2, 'Minimo 2 caracteres.')
     .max(40)
     .regex(/^[A-Za-z0-9._/-]+$/, 'Solo letras, numeros, punto, guion, guion bajo y barra.'),
+  sku: z
+    .string()
+    .trim()
+    .max(40)
+    .nullable()
+    .transform((value) => (value === '' ? null : value))
+    .refine(
+      (value) => value === null || /^[A-Za-z0-9._-]+$/.test(value),
+      'El SKU solo admite letras, numeros, punto, guion y guion bajo.',
+    ),
   titular: z.string().trim().min(2, 'Escribe el titular.').max(90),
   subtitulo: nullableText(90),
   tag: nullableText(40),
@@ -72,12 +69,10 @@ const contentFields = {
   iconosUno: z.array(iconSchema).max(10),
   iconosDos: z.array(iconSchema).max(10),
   productoUrl: imageUrlSchema.nullable(),
-  headerUrl: imageUrlSchema.nullable(),
-  footerUrl: imageUrlSchema.nullable(),
-  fondoUrl: imageUrlSchema.nullable(),
   fondo: z.enum(FONDOS),
   layout: layoutSchema,
   status: z.enum(FICHA_STATUS),
+  grupoId: z.string().max(64).nullable(),
 } as const;
 
 const createSchema = z.strictObject(contentFields);

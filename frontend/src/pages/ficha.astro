@@ -35,6 +35,7 @@ import Icon from '../components/ui/Icon.astro';
         <div class="card__body">
           <dl class="meta-list">
             <div><dt>Titular</dt><dd id="meta-title">—</dd></div>
+            <div><dt>SKU</dt><dd id="meta-sku">—</dd></div>
             <div><dt>Etiqueta</dt><dd id="meta-tag">—</dd></div>
             <div><dt>Versión</dt><dd id="meta-version">—</dd></div>
             <div><dt>Actualizada</dt><dd id="meta-updated">—</dd></div>
@@ -176,6 +177,7 @@ import Icon from '../components/ui/Icon.astro';
       if (heading) heading.textContent = ficha.titular;
 
       setText('meta-ref', ficha.referencia);
+      setText('meta-sku', ficha.sku ?? '—');
       setText('meta-title', `${ficha.titular}${ficha.subtitulo ? ` ${ficha.subtitulo}` : ''}`);
       setText('meta-tag', ficha.tag ?? '—');
       setText('meta-version', `v${ficha.version}`);

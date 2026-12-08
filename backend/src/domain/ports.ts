@@ -1,5 +1,6 @@
 import type { Permission, RoleName } from './rbac.js';
 import type { FichaRecord, FichaLayout } from './ficha.js';
+import type { FichaGrupoRecord } from './grupo.js';
 import type { UserRecord } from './user.js';
 
 // ---------------------------------------------------------------------------
@@ -82,6 +83,7 @@ export interface FichaListResult {
 
 export interface CreateFichaInput {
   referencia: string;
+  sku?: string | null;
   titular: string;
   subtitulo?: string | null;
   tag?: string | null;
@@ -93,12 +95,10 @@ export interface CreateFichaInput {
   iconosUno?: string[];
   iconosDos?: string[];
   productoUrl?: string | null;
-  headerUrl?: string | null;
-  footerUrl?: string | null;
-  fondoUrl?: string | null;
   fondo?: string;
   layout?: FichaLayout;
   status?: string;
+  grupoId?: string | null;
   createdBy?: string | null;
 }
 
@@ -112,4 +112,33 @@ export interface FichaRepository {
   update(id: string, expectedVersion: number, input: UpdateFichaInput): Promise<FichaRecord | null>;
   archive(id: string): Promise<boolean>;
   count(): Promise<number>;
+}
+
+// --------------------------------------------------------------- Grupos
+
+export interface GrupoListItem extends FichaGrupoRecord {
+  fichas: number;
+}
+
+export interface CreateGrupoInput {
+  name: string;
+  color?: string;
+  headerUrl?: string | null;
+  headerX?: number;
+  headerScale?: number;
+  footerUrl?: string | null;
+  footerX?: number;
+  footerScale?: number;
+  fondoUrl?: string | null;
+}
+
+export type UpdateGrupoInput = Partial<CreateGrupoInput> & { position?: number };
+
+export interface GrupoRepository {
+  list(): Promise<GrupoListItem[]>;
+  findById(id: string): Promise<FichaGrupoRecord | null>;
+  create(input: CreateGrupoInput & { id: string; position: number }): Promise<FichaGrupoRecord>;
+  update(id: string, input: UpdateGrupoInput): Promise<FichaGrupoRecord>;
+  remove(id: string): Promise<boolean>;
+  nextPosition(): Promise<number>;
 }

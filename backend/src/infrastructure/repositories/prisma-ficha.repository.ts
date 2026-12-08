@@ -10,6 +10,21 @@ import type {
   UpdateFichaInput,
 } from '../../domain/ports.js';
 
+const grupoSelect = {
+  id: true,
+  name: true,
+  color: true,
+  headerUrl: true,
+  headerX: true,
+  headerScale: true,
+  footerUrl: true,
+  footerX: true,
+  footerScale: true,
+  fondoUrl: true,
+} as const;
+
+const withGrupo = { grupo: { select: grupoSelect } } as const;
+
 function parseJson<T>(value: string | null, fallback: T): T {
   if (!value) return fallback;
   try {
@@ -19,10 +34,11 @@ function parseJson<T>(value: string | null, fallback: T): T {
   }
 }
 
-function toRecord(row: Prisma.FichaGetPayload<object>): FichaRecord {
+function toRecord(row: Prisma.FichaGetPayload<{ include: typeof withGrupo }>): FichaRecord {
   return {
     id: row.id,
     referencia: row.referencia,
+    sku: row.sku,
     titular: row.titular,
     subtitulo: row.subtitulo,
     tag: row.tag,
@@ -34,13 +50,12 @@ function toRecord(row: Prisma.FichaGetPayload<object>): FichaRecord {
     iconosUno: parseJson(row.iconosUno, []),
     iconosDos: parseJson(row.iconosDos, []),
     productoUrl: row.productoUrl,
-    headerUrl: row.headerUrl,
-    footerUrl: row.footerUrl,
-    fondoUrl: row.fondoUrl,
     fondo: row.fondo,
     layout: normalizeLayout(parseJson(row.layout, DEFAULT_LAYOUT)),
     version: row.version,
     status: row.status,
+    grupoId: row.grupoId,
+    grupo: row.grupo,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -51,6 +66,7 @@ function toData(input: CreateFichaInput | UpdateFichaInput): Prisma.FichaUncheck
   const data: Prisma.FichaUncheckedUpdateInput = {};
 
   if (input.referencia !== undefined) data.referencia = input.referencia;
+  if (input.sku !== undefined) data.sku = input.sku;
   if (input.titular !== undefined) data.titular = input.titular;
   if (input.subtitulo !== undefined) data.subtitulo = input.subtitulo;
   if (input.tag !== undefined) data.tag = input.tag;
@@ -62,9 +78,7 @@ function toData(input: CreateFichaInput | UpdateFichaInput): Prisma.FichaUncheck
   if (input.iconosUno !== undefined) data.iconosUno = JSON.stringify(input.iconosUno);
   if (input.iconosDos !== undefined) data.iconosDos = JSON.stringify(input.iconosDos);
   if (input.productoUrl !== undefined) data.productoUrl = input.productoUrl;
-  if (input.headerUrl !== undefined) data.headerUrl = input.headerUrl;
-  if (input.footerUrl !== undefined) data.footerUrl = input.footerUrl;
-  if (input.fondoUrl !== undefined) data.fondoUrl = input.fondoUrl;
+  if (input.grupoId !== undefined) data.grupoId = input.grupoId;
   if (input.fondo !== undefined) data.fondo = input.fondo;
   if (input.layout !== undefined) data.layout = JSON.stringify(input.layout);
   if (input.status !== undefined) data.status = input.status;
@@ -94,6 +108,7 @@ export class PrismaFichaRepository implements FichaRepository {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.ficha.findMany({
         where,
+        include: withGrupo,
         orderBy: { updatedAt: 'desc' },
         take: filter.limit,
         skip: filter.offset,
@@ -105,13 +120,17 @@ export class PrismaFichaRepository implements FichaRepository {
   }
 
   async findById(id: string): Promise<FichaRecord | null> {
-    const row = await this.prisma.ficha.findFirst({ where: { id, deletedAt: null } });
+    const row = await this.prisma.ficha.findFirst({
+      where: { id, deletedAt: null },
+      include: withGrupo,
+    });
     return row ? toRecord(row) : null;
   }
 
   async findByReferencia(referencia: string): Promise<FichaRecord | null> {
     const row = await this.prisma.ficha.findFirst({
       where: { referencia, deletedAt: null },
+      include: withGrupo,
     });
     return row ? toRecord(row) : null;
   }
@@ -121,6 +140,7 @@ export class PrismaFichaRepository implements FichaRepository {
       data: {
         id: input.id || randomUUID(),
         referencia: input.referencia,
+        sku: input.sku ?? null,
         titular: input.titular,
         subtitulo: input.subtitulo ?? null,
         tag: input.tag ?? null,
@@ -132,14 +152,13 @@ export class PrismaFichaRepository implements FichaRepository {
         iconosUno: JSON.stringify(input.iconosUno ?? []),
         iconosDos: JSON.stringify(input.iconosDos ?? []),
         productoUrl: input.productoUrl ?? null,
-        headerUrl: input.headerUrl ?? null,
-        footerUrl: input.footerUrl ?? null,
-        fondoUrl: input.fondoUrl ?? null,
         fondo: input.fondo ?? 'acero',
         layout: JSON.stringify(input.layout ?? DEFAULT_LAYOUT),
         status: input.status ?? 'borrador',
+        grupoId: input.grupoId ?? null,
         createdBy: input.createdBy ?? null,
       },
+      include: withGrupo,
     });
     return toRecord(row);
   }

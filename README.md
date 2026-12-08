@@ -97,6 +97,10 @@ cookie es first-party igual que en producción.
 | `POST /api/users` | `gestionar_usuarios` | Alta con rol |
 | `PATCH /api/users/:id` | `gestionar_usuarios` | Rol, estado, nombre o clave |
 | `GET /api/meta/roles` | `gestionar_usuarios` | Catálogo de roles y permisos |
+| `GET /api/grupos` | `ver_ficha` | Grupos con su presentación y conteo |
+| `POST /api/grupos` | `editar_ficha` | Crear grupo |
+| `PATCH /api/grupos/:id` | `editar_ficha` | Nombre, color, orden, logos y fondo |
+| `DELETE /api/grupos/:id` | `eliminar_ficha` | Elimina el grupo (las fichas quedan sin grupo) |
 | `GET /api/fichas` | `ver_ficha` | Listado paginado con búsqueda (`q`) |
 | `GET /api/fichas/:id` | `ver_ficha` | Detalle de una ficha |
 | `POST /api/fichas` | `editar_ficha` | Alta (referencia única) |
@@ -117,6 +121,8 @@ tres zonas de bloques: `left`, `right` y `bottom`.
 
 - **Bloques**: `titular`, `referencia`, `tag`, `destacado`, `caracteristicas`,
   `iconosUno`, `iconosDos`, `especificaciones`, `sello`, `producto`.
+- **SKU**: código único de producto; se muestra debajo de la referencia y se
+  edita en el panel de contenido (la referencia sigue siendo la clave del CSV).
 - **Layout** guardado como JSON (`{ left, right, bottom, ratio }`); la
   proporción de columnas va de 30/70 a 70/30.
 - **Render**: `components/ficha/FichaSheet.astro` dibuja el lienzo y
@@ -135,26 +141,30 @@ Los 5 ejemplos del seed (`AIR FRYER`, `TELEVISOR`, `PARLANTE`, `VITRINA`,
 `NEVERA`) reproducen la composición de `referencias/`. El seed **no sobrescribe**
 fichas existentes.
 
-### Presentación (encabezado, pie y fondo)
+### Presentación (por grupo)
 
-Cada ficha puede reemplazar la decoración por defecto desde la sección
-**Presentación** del editor:
+La decoración **no es por ficha**: vive en el grupo y se aplica a todas sus
+fichas. Se edita desde la biblioteca (`/fichas` → grupo → *Presentación*).
 
-| Campo | Formato | Medida sugerida | Efecto |
-|---|---|---|---|
-| `headerUrl` | SVG | 1080 × 250 px | Reemplaza la banda navy y la marca JLC |
-| `footerUrl` | SVG | 1080 × 220 px | Reemplaza la banda inferior y el CTA |
-| `fondoUrl` | WebP | 1080 × 1350 px | Fondo a sangre (oculta piso y grano) |
+| Campo | Formato | Qué hace |
+|---|---|---|
+| `headerUrl` | SVG cuadrado | Logo del encabezado; reemplaza la marca JLC |
+| `headerX` | 0–900 px | Desplazamiento horizontal del logo en el lienzo |
+| `headerScale` | 0.3–2.5 | Escala del logo |
+| `footerUrl` | SVG cuadrado | Logo del pie de la ficha |
+| `footerX` / `footerScale` | idem | Posición y escala del logo del pie |
+| `fondoUrl` | WebP 1080 × 1350 | Fondo a sangre (oculta piso y grano) |
 
-- Los archivos se suben a `POST /api/media` (multipart) y se guardan por hash
-  SHA-256 en `MEDIA_DIR` (`backend/uploads` por defecto).
-- **Validación**: SVG de hasta 1.5 MB sin `<script>`, `<foreignObject>`,
-  eventos `on*`, `javascript:` ni referencias externas; WebP de hasta 6 MB con
-  verificación de *magic bytes*.
-- Se sirven en `/api/media/<sha>.<ext>` con `Cache-Control: immutable`; los SVG
-  se envían como `image/svg+xml` con CSP `default-src 'none'` (nunca se ejecutan).
-- En Render el disco es efímero: para producción hay que usar un volumen
-  persistente o mover los archivos a S3/Drive.
+- El encabezado y el pie son **contenedores cuadrados** (170 px y 140 px de
+  base): el logo nunca se estira a todo el ancho.
+- El diálogo del grupo incluye vista previa en vivo con los controles de
+  posición y escala.
+- Los archivos se suben a `POST /api/media` y se guardan por hash SHA-256 en
+  `MEDIA_DIR`; se sirven en `/api/media/<sha>.<ext>` con caché inmutable.
+- **Validación**: SVG de hasta 1.5 MB sin `<script>`, `foreignObject`, eventos
+  `on*` ni referencias externas; WebP de hasta 6 MB con *magic bytes*.
+- En Render el disco es efímero: para producción usa un volumen persistente o
+  mueve los archivos a S3/Drive.
 
 ---
 

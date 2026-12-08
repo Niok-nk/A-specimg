@@ -7,22 +7,44 @@ interface Props {
 const { ficha } = Astro.props;
 ---
 
-<p class="blk ref" data-block="referencia" hidden={!ficha.referencia}>
-  <span class="ref__label">REF.</span>
-  <span class="ref__value" data-field="referencia">{ficha.referencia}</span>
-</p>
+<div class="blk ref" data-block="referencia" hidden={!ficha.referencia}>
+  <p class="ref__line">
+    <span class="ref__label">REF.</span>
+    <span class="ref__value" data-field="referencia">{ficha.referencia}</span>
+  </p>
+  <p class="ref__line ref__line--sku" data-sku-row hidden={!ficha.sku}>
+    <span class="ref__label">SKU</span>
+    <span class="ref__value" data-field="sku">{ficha.sku}</span>
+  </p>
+</div>
 
 <style>
   .ref {
     display: flex;
-    align-items: baseline;
-    gap: 16px;
+    flex-direction: column;
+    gap: 2px;
     margin: 0;
     color: #1b2226;
+  }
+
+  .ref__line {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    gap: 16px;
+    margin: 0;
     font-size: 34px;
     font-weight: 500;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .ref__line--sku {
+    gap: 12px;
+    font-size: 22px;
+    letter-spacing: 0.05em;
+    color: #33424c;
   }
 
   .ref__label {
@@ -32,5 +54,6 @@ const { ficha } = Astro.props;
 
   .ref__value {
     font-weight: 500;
+    white-space: nowrap;
   }
 </style>

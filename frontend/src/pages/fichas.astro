@@ -4,11 +4,17 @@ import AppShell from '../components/layout/AppShell.astro';
 import Icon from '../components/ui/Icon.astro';
 ---
 
-<AppShell title="Fichas" subtitle="Biblioteca de fichas técnicas" active="/fichas">
-  <button slot="actions" type="button" class="btn" id="new-ficha" data-permission="editar_ficha" hidden>
-    <Icon name="plus" size={16} />
-    Nueva ficha
-  </button>
+<AppShell title="Fichas" subtitle="Biblioteca organizada por grupos" active="/fichas">
+  <div slot="actions" class="top-actions">
+    <button type="button" class="btn btn--secondary" id="new-grupo" data-permission="editar_ficha" hidden>
+      <Icon name="plus" size={16} />
+      Grupo
+    </button>
+    <button type="button" class="btn" id="new-ficha" data-permission="editar_ficha" hidden>
+      <Icon name="plus" size={16} />
+      Nueva ficha
+    </button>
+  </div>
 
   <div class="toolbar">
     <label class="search">
@@ -21,27 +27,24 @@ import Icon from '../components/ui/Icon.astro';
         autocomplete="off"
       />
     </label>
-    <p class="toolbar__count"><span id="count">—</span> fichas</p>
+    <p class="toolbar__count"><span id="count">—</span> fichas · <span id="groups-count">—</span> grupos</p>
   </div>
 
   <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
 
-  <div class="grid" id="grid" aria-live="polite">
-    <div class="skeleton" style="height:320px;border-radius:16px"></div>
-    <div class="skeleton" style="height:320px;border-radius:16px"></div>
-    <div class="skeleton" style="height:320px;border-radius:16px"></div>
+  <div class="board" id="board" aria-live="polite">
+    <div class="skeleton" style="height:120px;border-radius:16px"></div>
+    <div class="skeleton" style="height:120px;border-radius:16px"></div>
   </div>
 
-  <div class="empty-state" id="empty" hidden>
-    <p class="empty-state__title">Todavía no hay fichas</p>
-    <p>Crea la primera y el editor la abre para diseñarla.</p>
-    <button type="button" class="btn" id="empty-new" data-permission="editar_ficha" hidden>
-      <Icon name="plus" size={16} /> Nueva ficha
-    </button>
-  </div>
+  <p class="empty-state" id="empty" hidden>
+    <span class="empty-state__title">Sin resultados</span>
+    <span>Prueba con otra búsqueda o crea una ficha.</span>
+  </p>
 
   <FichaTemplate />
 
+  <!-- ---------------------------------------------------------- Ficha -->
   <dialog class="dialog" id="new-dialog" aria-labelledby="new-dialog-title">
     <form class="dialog__form" id="new-form" novalidate>
       <header class="dialog__head">
@@ -49,7 +52,7 @@ import Icon from '../components/ui/Icon.astro';
           <h2 class="dialog__title" id="new-dialog-title">Nueva ficha</h2>
           <p class="muted">Empieza con el titular y la referencia; el resto se edita después.</p>
         </div>
-        <button type="button" class="icon-btn dialog__close" id="close-dialog" aria-label="Cerrar">
+        <button type="button" class="icon-btn dialog__close" data-close="new-dialog" aria-label="Cerrar">
           <Icon name="x" size={18} />
         </button>
       </header>
@@ -73,18 +76,138 @@ import Icon from '../components/ui/Icon.astro';
           placeholder="JLC-XXXX"
           spellcheck="false"
         />
-        <span class="field__hint">Es la clave única de la ficha (también la usa el importador CSV).</span>
+        <span class="field__hint">Clave única de la ficha (también la usa el importador CSV).</span>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="f-grupo">Grupo</label>
+        <select class="select" id="f-grupo" name="grupoId"></select>
       </div>
 
       <footer class="dialog__foot">
-        <button type="button" class="btn btn--secondary" id="cancel-dialog">Cancelar</button>
+        <button type="button" class="btn btn--secondary" data-close="new-dialog">Cancelar</button>
         <button type="submit" class="btn" id="create-ficha">Crear y editar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ---------------------------------------------------------- Grupo -->
+  <dialog class="dialog" id="grupo-dialog" aria-labelledby="grupo-dialog-title">
+    <form class="dialog__form" id="grupo-form" novalidate>
+      <header class="dialog__head">
+        <div>
+          <h2 class="dialog__title" id="grupo-dialog-title">Grupo</h2>
+          <p class="muted">La presentación se aplica a todas las fichas del grupo.</p>
+        </div>
+        <button type="button" class="icon-btn dialog__close" data-close="grupo-dialog" aria-label="Cerrar">
+          <Icon name="x" size={18} />
+        </button>
+      </header>
+
+      <div class="alert alert--danger" id="grupo-error" role="alert" hidden></div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field__label" for="g-name">Nombre</label>
+          <input class="input" id="g-name" required minlength="2" maxlength="80" placeholder="Audio" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="g-color">Color</label>
+          <select class="select" id="g-color">
+            <option value="teal">Turquesa</option>
+            <option value="navy">Azul</option>
+            <option value="amber">Ámbar</option>
+            <option value="rose">Rosa</option>
+            <option value="violet">Violeta</option>
+            <option value="slate">Gris</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="media-fields">
+        <p class="field__hint" id="media-hint">Guarda el grupo para poder subir su presentación.</p>
+
+        <div class="media-field">
+          <div class="media-field__head">
+            <p class="field__label">Encabezado</p>
+            <span class="field__hint">SVG cuadrado</span>
+          </div>
+          <div class="media-field__row">
+            <label class="btn btn--secondary btn--sm" for="g-up-header">Subir SVG</label>
+            <input class="sr-only" id="g-up-header" type="file" accept="image/svg+xml,.svg" data-upload="headerUrl" />
+            <button type="button" class="btn btn--ghost btn--sm" data-clear="headerUrl" disabled>Quitar</button>
+          </div>
+          <img class="media-field__preview" data-preview="headerUrl" alt="" hidden />
+          <div class="logo-controls">
+            <label class="logo-control">
+              <span>Posición</span>
+              <input type="range" min="0" max="820" step="2" value="0" data-logo-x="header" />
+            </label>
+            <label class="logo-control">
+              <span>Escala</span>
+              <input type="range" min="40" max="220" step="5" value="100" data-logo-scale="header" />
+            </label>
+          </div>
+        </div>
+
+        <div class="media-field">
+          <div class="media-field__head">
+            <p class="field__label">Pie</p>
+            <span class="field__hint">SVG cuadrado</span>
+          </div>
+          <div class="media-field__row">
+            <label class="btn btn--secondary btn--sm" for="g-up-footer">Subir SVG</label>
+            <input class="sr-only" id="g-up-footer" type="file" accept="image/svg+xml,.svg" data-upload="footerUrl" />
+            <button type="button" class="btn btn--ghost btn--sm" data-clear="footerUrl" disabled>Quitar</button>
+          </div>
+          <img class="media-field__preview" data-preview="footerUrl" alt="" hidden />
+          <div class="logo-controls">
+            <label class="logo-control">
+              <span>Posición</span>
+              <input type="range" min="0" max="820" step="2" value="0" data-logo-x="footer" />
+            </label>
+            <label class="logo-control">
+              <span>Escala</span>
+              <input type="range" min="40" max="220" step="5" value="100" data-logo-scale="footer" />
+            </label>
+          </div>
+        </div>
+
+        <div class="media-field">
+          <div class="media-field__head">
+            <p class="field__label">Fondo</p>
+            <span class="field__hint">WebP · 1080 × 1350 px</span>
+          </div>
+          <div class="media-field__row">
+            <label class="btn btn--secondary btn--sm" for="g-up-fondo">Subir WebP</label>
+            <input class="sr-only" id="g-up-fondo" type="file" accept="image/webp,.webp" data-upload="fondoUrl" />
+            <button type="button" class="btn btn--ghost btn--sm" data-clear="fondoUrl" disabled>Quitar</button>
+          </div>
+          <img class="media-field__preview media-field__preview--bg" data-preview="fondoUrl" alt="" hidden />
+        </div>
+      </div>
+
+      <div class="grupo-preview-wrap">
+        <div class="grupo-preview" id="grupo-preview-frame" data-sheet-frame></div>
+        <p class="field__hint">Vista previa del grupo</p>
+      </div>
+
+      <footer class="dialog__foot">
+        <button type="button" class="btn btn--danger" id="delete-grupo" hidden>Eliminar grupo</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--secondary" data-close="grupo-dialog">Cancelar</button>
+        <button type="submit" class="btn" id="save-grupo">Guardar</button>
       </footer>
     </form>
   </dialog>
 </AppShell>
 
 <style>
+  .top-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
   .toolbar {
     display: flex;
     align-items: center;
@@ -132,13 +255,128 @@ import Icon from '../components/ui/Icon.astro';
     color: var(--color-text-soft);
   }
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-    align-items: start;
-    gap: var(--space-5);
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
   }
 
+  /* ------------------------------------------------------------- Grupo */
+  :global(.group) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-muted);
+    transition:
+      border-color var(--transition),
+      background var(--transition);
+  }
+
+  :global(.group[data-over='true']) {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  :global(.group__head) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-1);
+  }
+
+  :global(.group__dot) {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--color-text-muted);
+  }
+
+  :global(.group__dot[data-color='teal']) { background: #2f7d9c; }
+  :global(.group__dot[data-color='navy']) { background: #12384f; }
+  :global(.group__dot[data-color='amber']) { background: #b7791f; }
+  :global(.group__dot[data-color='rose']) { background: #b4436c; }
+  :global(.group__dot[data-color='violet']) { background: #6b5bd2; }
+  :global(.group__dot[data-color='slate']) { background: #64748b; }
+
+  :global(.group__name) {
+    font-size: var(--text-md);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  :global(.group__count) {
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--jlc-mist-100);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-text-soft);
+  }
+
+  :global(.group__badge) {
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--jlc-teal-700);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  :global(.group__actions) {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    opacity: 0.55;
+    transition: opacity var(--transition);
+  }
+
+  :global(.group:hover .group__actions),
+  :global(.group:focus-within .group__actions) {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    :global(.group__actions) { opacity: 1; }
+  }
+
+  :global(.group__btn) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: var(--radius-xs);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  :global(.group__btn:hover) {
+    background: var(--jlc-mist-100);
+    color: var(--color-text);
+  }
+
+  :global(.group__btn[disabled]) {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  :global(.group__grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+    align-items: start;
+    gap: var(--space-4);
+    min-height: 80px;
+  }
+
+  /* -------------------------------------------------------------- Card */
   :global(.fcard) {
     display: flex;
     flex-direction: column;
@@ -147,6 +385,7 @@ import Icon from '../components/ui/Icon.astro';
     border-radius: var(--radius-lg);
     background: var(--color-surface);
     box-shadow: var(--shadow-xs);
+    cursor: grab;
     transition:
       box-shadow var(--transition),
       transform var(--transition),
@@ -157,6 +396,10 @@ import Icon from '../components/ui/Icon.astro';
     border-color: var(--jlc-mist-300);
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
+  }
+
+  :global(.fcard[data-dragging='true']) {
+    opacity: 0.45;
   }
 
   :global(.fcard__preview) {
@@ -206,13 +449,19 @@ import Icon from '../components/ui/Icon.astro';
     margin-bottom: var(--space-1);
   }
 
-  .empty-state :global(.btn) {
-    margin-top: var(--space-3);
+  :global(.group__empty) {
+    grid-column: 1 / -1;
+    padding: var(--space-6);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
 
-  /* Dialogo (mismo patron que Usuarios) */
+  /* ------------------------------------------------------------ Dialogo */
   .dialog {
-    width: min(480px, calc(100vw - 2rem));
+    width: min(560px, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     margin: auto;
     padding: 0;
@@ -259,14 +508,116 @@ import Icon from '../components/ui/Icon.astro';
 
   .dialog__foot {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
     gap: var(--space-3);
     padding-top: var(--space-2);
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 160px;
+    gap: var(--space-3);
+  }
+
+  .media-fields {
+    display: grid;
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .media-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .media-field__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .media-field__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .media-field__preview {
+    width: 100%;
+    max-height: 100px;
+    object-fit: contain;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background:
+      linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 0 0 / 16px 16px,
+      linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 8px 8px / 16px 16px,
+      #fff;
+  }
+
+  .media-field__preview--bg {
+    width: 110px;
+    height: 138px;
+    object-fit: cover;
+  }
+
+  .media-fields[data-disabled='true'] .media-field__row {
+    pointer-events: none;
+    opacity: 0.45;
+  }
+
+  .logo-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+
+  .logo-control {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--text-xs);
+    color: var(--color-text-soft);
+  }
+
+  .logo-control input[type='range'] {
+    width: 100%;
+    accent-color: var(--color-accent);
+  }
+
+  .grupo-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .grupo-preview {
+    width: 240px;
+    border-radius: 10px;
+    background: #e2ecf1;
+    box-shadow: 0 12px 28px -18px rgba(8, 27, 40, 0.6);
+  }
+
+  @media (max-width: 640px) {
+    .field-row {
+      grid-template-columns: 1fr;
+    }
+
+    .toolbar {
+      flex-wrap: wrap;
+    }
   }
 </style>
 
 <script>
-  import type { Ficha } from '../lib/fichas';
+  import type { Ficha, FichaGrupo } from '../lib/fichas';
   import { emptyFicha } from '../lib/fichas';
   import { ApiError, api, errorMessage } from '../lib/api';
   import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
@@ -275,14 +626,18 @@ import Icon from '../components/ui/Icon.astro';
 
   const session = await loadSession();
 
-  const grid = document.getElementById('grid');
+  const board = document.getElementById('board');
   const empty = document.getElementById('empty');
   const count = document.getElementById('count');
+  const groupsCount = document.getElementById('groups-count');
   const search = document.getElementById('search') as HTMLInputElement | null;
   const pageError = document.getElementById('page-error');
 
-  let items: Ficha[] = [];
+  let fichas: Ficha[] = [];
+  let grupos: FichaGrupo[] = [];
   let canEdit = false;
+
+  const SIN_GRUPO = '';
 
   function el<K extends keyof HTMLElementTagNameMap>(
     tag: K,
@@ -301,14 +656,23 @@ import Icon from '../components/ui/Icon.astro';
     pageError.hidden = false;
   }
 
+  function clearError(): void {
+    if (pageError) pageError.hidden = true;
+  }
+
+  // ------------------------------------------------------------------ Card
   function buildCard(ficha: Ficha): HTMLElement {
     const card = el('article', 'fcard');
+    card.draggable = canEdit;
+    card.dataset.fichaId = ficha.id;
+    card.dataset.grupoId = ficha.grupoId ?? '';
 
     const preview = el('a', 'fcard__preview');
     preview.href = `/ficha?id=${encodeURIComponent(ficha.id)}`;
     preview.setAttribute('aria-label', `Abrir ficha ${ficha.titular}`);
+    preview.addEventListener('dragstart', (event) => event.preventDefault());
 
-    const frame = el('div', 'fcard__frame', undefined);
+    const frame = el('div', 'fcard__frame');
     frame.setAttribute('data-sheet-frame', '');
     const sheet = cloneSheetTemplate();
     if (sheet) {
@@ -318,10 +682,13 @@ import Icon from '../components/ui/Icon.astro';
     preview.append(frame);
 
     const body = el('div', 'fcard__body');
-    const badge = el('span', `badge fcard__status ${ficha.status === 'publicado' ? 'badge--success' : 'badge--warning'}`);
+    const badge = el(
+      'span',
+      `badge fcard__status ${ficha.status === 'publicado' ? 'badge--success' : 'badge--warning'}`,
+    );
     badge.textContent = ficha.status === 'publicado' ? 'Publicada' : 'Borrador';
     const title = el('h2', 'fcard__title', `${ficha.titular}${ficha.subtitulo ? ` ${ficha.subtitulo}` : ''}`);
-    const ref = el('p', 'fcard__ref', `REF. ${ficha.referencia}`);
+    const ref = el('p', 'fcard__ref', `REF. ${ficha.referencia}${ficha.sku ? ` · SKU ${ficha.sku}` : ''}`);
     body.append(badge, title, ref);
 
     const actions = el('div', 'fcard__actions');
@@ -335,84 +702,237 @@ import Icon from '../components/ui/Icon.astro';
     }
 
     card.append(preview, body, actions);
+
+    card.addEventListener('dragstart', (event) => {
+      event.dataTransfer?.setData('text/plain', ficha.id);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+      card.dataset.dragging = 'true';
+    });
+    card.addEventListener('dragend', () => {
+      delete card.dataset.dragging;
+    });
+
     return card;
   }
 
+  // ---------------------------------------------------------------- Grupo
+  function buildGroup(grupo: FichaGrupo | null, items: Ficha[]): HTMLElement {
+    const section = el('section', 'group');
+    section.dataset.dropGroup = grupo?.id ?? SIN_GRUPO;
+
+    const head = el('header', 'group__head');
+    const dot = el('span', 'group__dot');
+    dot.dataset.color = grupo?.color ?? 'slate';
+    const name = el('h2', 'group__name', grupo?.name ?? 'Sin grupo');
+    const badge = el('span', 'group__count', String(items.length));
+    head.append(dot, name, badge);
+
+    if (grupo && (grupo.headerUrl || grupo.footerUrl || grupo.fondoUrl)) {
+      head.append(el('span', 'group__badge', 'Presentación'));
+    }
+
+    if (grupo && canEdit) {
+      const actions = el('div', 'group__actions');
+
+      const presentation = el('button', 'group__btn', 'Presentación');
+      presentation.type = 'button';
+      presentation.dataset.groupAction = 'presentation';
+      presentation.dataset.groupId = grupo.id;
+
+      const up = el('button', 'group__btn', '↑');
+      up.type = 'button';
+      up.title = 'Subir grupo';
+      up.dataset.groupAction = 'up';
+      up.dataset.groupId = grupo.id;
+      up.disabled = (grupo.position ?? 0) <= 0;
+
+      const down = el('button', 'group__btn', '↓');
+      down.type = 'button';
+      down.title = 'Bajar grupo';
+      down.dataset.groupAction = 'down';
+      down.dataset.groupId = grupo.id;
+
+      const add = el('button', 'group__btn', '+ Ficha');
+      add.type = 'button';
+      add.dataset.groupAction = 'new-ficha';
+      add.dataset.groupId = grupo.id;
+
+      const remove = el('button', 'group__btn', '×');
+      remove.type = 'button';
+      remove.title = 'Eliminar grupo';
+      remove.dataset.groupAction = 'delete';
+      remove.dataset.groupId = grupo.id;
+
+      actions.append(presentation, up, down, add, remove);
+      head.append(actions);
+    }
+
+    const grid = el('div', 'group__grid');
+    grid.dataset.dropGroup = grupo?.id ?? SIN_GRUPO;
+
+    if (items.length === 0) {
+      grid.append(
+        el(
+          'p',
+          'group__empty',
+          canEdit ? 'Arrastra fichas aquí o crea una nueva' : 'Este grupo no tiene fichas',
+        ),
+      );
+    } else {
+      grid.append(...items.map(buildCard));
+    }
+
+    section.append(head, grid);
+
+    section.addEventListener('dragover', (event) => {
+      if (!canEdit) return;
+      event.preventDefault();
+      section.dataset.over = 'true';
+    });
+    section.addEventListener('dragleave', (event) => {
+      if (event.target === section) delete section.dataset.over;
+    });
+    section.addEventListener('drop', (event) => {
+      event.preventDefault();
+      delete section.dataset.over;
+      const fichaId = event.dataTransfer?.getData('text/plain');
+      if (!fichaId) return;
+      void moveFicha(fichaId, grupo?.id ?? null);
+    });
+
+    return section;
+  }
+
   function render(): void {
-    if (!grid) return;
+    if (!board) return;
 
     const query = (search?.value ?? '').trim().toLowerCase();
-    const list = query
-      ? items.filter((ficha) =>
-          `${ficha.titular} ${ficha.subtitulo ?? ''} ${ficha.referencia} ${ficha.tag ?? ''}`
-            .toLowerCase()
-            .includes(query),
-        )
-      : items;
+    const matches = (ficha: Ficha) =>
+      !query ||
+      `${ficha.titular} ${ficha.subtitulo ?? ''} ${ficha.referencia} ${ficha.tag ?? ''} ${ficha.grupo?.name ?? ''}`
+        .toLowerCase()
+        .includes(query);
 
-    grid.replaceChildren(...list.map(buildCard));
-    if (count) count.textContent = String(list.length);
+    const visible = fichas.filter(matches);
+    const ungrouped = visible.filter((ficha) => !ficha.grupoId);
 
-    if (empty) empty.hidden = list.length > 0;
-    mountSheetFrames(grid);
+    const sections = grupos
+      .map((grupo) => ({ grupo, items: visible.filter((ficha) => ficha.grupoId === grupo.id) }))
+      .filter(({ items }) => items.length > 0 || !query);
+
+    const nodes: HTMLElement[] = sections.map(({ grupo, items }) => buildGroup(grupo, items));
+    if (ungrouped.length > 0) nodes.push(buildGroup(null, ungrouped));
+
+    if (nodes.length === 0) {
+      board.replaceChildren();
+      if (empty) empty.hidden = false;
+    } else {
+      board.replaceChildren(...nodes);
+      if (empty) empty.hidden = true;
+    }
+
+    if (count) count.textContent = String(visible.length);
+    if (groupsCount) groupsCount.textContent = String(grupos.length);
+
+    mountSheetFrames(board);
   }
 
   async function load(): Promise<void> {
     try {
-      const response = await api.listFichas({ limit: 100 });
-      items = response.items;
+      const [fichasResponse, gruposResponse] = await Promise.all([
+        api.listFichas({ limit: 100 }),
+        api.listGrupos(),
+      ]);
+      fichas = fichasResponse.items;
+      grupos = [...gruposResponse.grupos].sort((a, b) => a.position - b.position);
+      fillGroupOptions();
       render();
     } catch (error) {
-      if (grid) grid.replaceChildren();
-      if (empty) empty.hidden = true;
+      board?.replaceChildren();
       showError(errorMessage(error));
     }
   }
 
-  // ------------------------------------------------------------ Dialogo
-  const dialog = document.getElementById('new-dialog') as HTMLDialogElement | null;
-  const form = document.getElementById('new-form') as HTMLFormElement | null;
-  const formError = document.getElementById('form-error');
+  // ------------------------------------------------------------- Mover
+  async function moveFicha(fichaId: string, grupoId: string | null): Promise<void> {
+    const ficha = fichas.find((item) => item.id === fichaId);
+    if (!ficha || ficha.grupoId === grupoId) return;
 
-  function openDialog(): void {
-    if (!dialog || !form) return;
-    form.reset();
+    clearError();
+    try {
+      const { ficha: updated } = await api.updateFicha(fichaId, {
+        version: ficha.version,
+        grupoId,
+      });
+      fichas = fichas.map((item) => (item.id === updated.id ? updated : item));
+      render();
+    } catch (error) {
+      showError(errorMessage(error));
+    }
+  }
+
+  // ------------------------------------------------------- Dialogo ficha
+  const newDialog = document.getElementById('new-dialog') as HTMLDialogElement | null;
+  const newForm = document.getElementById('new-form') as HTMLFormElement | null;
+  const formError = document.getElementById('form-error');
+  const fichaGrupoSelect = document.getElementById('f-grupo') as HTMLSelectElement | null;
+
+  function fillGroupOptions(): void {
+    if (!fichaGrupoSelect) return;
+    fichaGrupoSelect.replaceChildren(
+      new Option('Sin grupo', ''),
+      ...grupos.map((grupo) => new Option(grupo.name, grupo.id)),
+    );
+  }
+
+  function openNewFicha(grupoId?: string): void {
+    if (!newDialog || !newForm) return;
+    newForm.reset();
     if (formError) formError.hidden = true;
-    dialog.showModal();
+    fillGroupOptions();
+    if (fichaGrupoSelect) fichaGrupoSelect.value = grupoId ?? '';
+    newDialog.showModal();
     document.getElementById('f-titular')?.focus();
   }
 
-  document.getElementById('new-ficha')?.addEventListener('click', openDialog);
-  document.getElementById('empty-new')?.addEventListener('click', openDialog);
-  document.getElementById('close-dialog')?.addEventListener('click', () => dialog?.close());
-  document.getElementById('cancel-dialog')?.addEventListener('click', () => dialog?.close());
-  dialog?.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-
-  form?.addEventListener('submit', async (event) => {
+  newForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
+    if (!newForm.reportValidity()) return;
 
-    const data = new FormData(form);
+    const data = new FormData(newForm);
     const titular = String(data.get('titular') ?? '').trim();
     const referencia = String(data.get('referencia') ?? '').trim();
+    const grupoId = String(data.get('grupoId') ?? '') || null;
 
     const button = document.getElementById('create-ficha') as HTMLButtonElement | null;
     if (button) button.disabled = true;
 
     try {
+      const base = emptyFicha(referencia, titular);
       const { ficha } = await api.createFicha({
-        ...emptyFicha(referencia, titular),
-        titular,
-        referencia,
+        referencia: base.referencia,
+        titular: base.titular,
+        subtitulo: base.subtitulo,
+        tag: base.tag,
+        caracteristicas: base.caracteristicas,
+        destacadoValor: base.destacadoValor,
+        destacadoEtiqueta: base.destacadoEtiqueta,
+        sello: base.sello,
+        especificaciones: base.especificaciones,
+        iconosUno: base.iconosUno,
+        iconosDos: base.iconosDos,
+        productoUrl: base.productoUrl,
+        fondo: base.fondo,
+        layout: base.layout,
+        status: base.status,
+        grupoId,
       });
       window.location.assign(`/editor?id=${encodeURIComponent(ficha.id)}`);
     } catch (error) {
       if (formError) {
         const details =
           error instanceof ApiError && error.details?.length
-            ? ` (${error.details.map((d) => d.message).join(' ')})`
+            ? ` (${error.details.map((detail) => detail.message).join(' ')})`
             : '';
         formError.textContent = `${errorMessage(error)}${details}`;
         formError.hidden = false;
@@ -422,11 +942,306 @@ import Icon from '../components/ui/Icon.astro';
     }
   });
 
+  // ------------------------------------------------------- Dialogo grupo
+  const grupoDialog = document.getElementById('grupo-dialog') as HTMLDialogElement | null;
+  const grupoForm = document.getElementById('grupo-form') as HTMLFormElement | null;
+  const grupoError = document.getElementById('grupo-error');
+  const deleteGrupoBtn = document.getElementById('delete-grupo') as HTMLButtonElement | null;
+  const mediaFields = document.querySelector<HTMLElement>('.media-fields');
+  const mediaHint = document.getElementById('media-hint');
+
+  let grupoEdit: FichaGrupo | null = null;
+  let grupoDraft = {
+    headerUrl: null as string | null,
+    headerX: 0,
+    headerScale: 1,
+    footerUrl: null as string | null,
+    footerX: 0,
+    footerScale: 1,
+    fondoUrl: null as string | null,
+  };
+  let previewSheet: HTMLElement | null = null;
+
+  function showGrupoError(message: string): void {
+    if (!grupoError) return;
+    grupoError.textContent = message;
+    grupoError.hidden = false;
+  }
+
+  function syncMedia(): void {
+    for (const field of ['headerUrl', 'footerUrl', 'fondoUrl'] as const) {
+      const value = grupoDraft[field];
+      const preview = document.querySelector<HTMLImageElement>(`[data-preview="${field}"]`);
+      const clear = document.querySelector<HTMLButtonElement>(`[data-clear="${field}"]`);
+
+      if (preview) {
+        if (value) {
+          preview.src = value;
+          preview.hidden = false;
+        } else {
+          preview.removeAttribute('src');
+          preview.hidden = true;
+        }
+      }
+      if (clear) clear.disabled = !value || !grupoEdit;
+    }
+
+    const headerX = document.querySelector<HTMLInputElement>('[data-logo-x="header"]');
+    const headerScale = document.querySelector<HTMLInputElement>('[data-logo-scale="header"]');
+    const footerX = document.querySelector<HTMLInputElement>('[data-logo-x="footer"]');
+    const footerScale = document.querySelector<HTMLInputElement>('[data-logo-scale="footer"]');
+
+    if (headerX) headerX.value = String(grupoDraft.headerX);
+    if (headerScale) headerScale.value = String(Math.round(grupoDraft.headerScale * 100));
+    if (footerX) footerX.value = String(grupoDraft.footerX);
+    if (footerScale) footerScale.value = String(Math.round(grupoDraft.footerScale * 100));
+
+    if (mediaFields) mediaFields.dataset.disabled = String(!grupoEdit);
+    if (mediaHint) {
+      mediaHint.textContent = grupoEdit
+        ? 'Logos en SVG y fondo en WebP. Se aplican a todas las fichas del grupo.'
+        : 'Guarda el grupo para poder subir su presentación.';
+    }
+  }
+
+  function renderGroupPreview(): void {
+    const frame = document.getElementById('grupo-preview-frame');
+    if (!frame || !grupoEdit) return;
+
+    const base = fichas.find((ficha) => ficha.grupoId === grupoEdit?.id) ?? fichas[0];
+    if (!base) return;
+
+    if (!previewSheet || !previewSheet.isConnected) {
+      previewSheet = cloneSheetTemplate();
+      if (!previewSheet) return;
+      frame.replaceChildren(previewSheet);
+    }
+
+    applyFicha(previewSheet, {
+      ...base,
+      grupo: {
+        id: grupoEdit.id,
+        name: grupoEdit.name,
+        color: grupoEdit.color,
+        headerUrl: grupoDraft.headerUrl,
+        headerX: grupoDraft.headerX,
+        headerScale: grupoDraft.headerScale,
+        footerUrl: grupoDraft.footerUrl,
+        footerX: grupoDraft.footerX,
+        footerScale: grupoDraft.footerScale,
+        fondoUrl: grupoDraft.fondoUrl,
+      },
+    });
+    mountSheetFrames(document);
+  }
+
+  function openGrupo(grupo: FichaGrupo | null): void {
+    if (!grupoDialog || !grupoForm) return;
+    grupoEdit = grupo;
+    grupoDraft = {
+      headerUrl: grupo?.headerUrl ?? null,
+      headerX: grupo?.headerX ?? 0,
+      headerScale: grupo?.headerScale ?? 1,
+      footerUrl: grupo?.footerUrl ?? null,
+      footerX: grupo?.footerX ?? 0,
+      footerScale: grupo?.footerScale ?? 1,
+      fondoUrl: grupo?.fondoUrl ?? null,
+    };
+    previewSheet = null;
+
+    grupoForm.reset();
+    if (grupoError) grupoError.hidden = true;
+
+    const name = document.getElementById('g-name') as HTMLInputElement | null;
+    const color = document.getElementById('g-color') as HTMLSelectElement | null;
+    const title = document.getElementById('grupo-dialog-title');
+    const previewWrap = document.querySelector<HTMLElement>('.grupo-preview-wrap');
+
+    if (name) name.value = grupo?.name ?? '';
+    if (color) color.value = grupo?.color ?? 'teal';
+    if (title) title.textContent = grupo ? 'Editar grupo' : 'Nuevo grupo';
+    if (deleteGrupoBtn) deleteGrupoBtn.hidden = !grupo;
+    if (previewWrap) previewWrap.hidden = !grupo;
+
+    syncMedia();
+    grupoDialog.showModal();
+    if (grupo) renderGroupPreview();
+    name?.focus();
+  }
+
+  grupoForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!grupoForm.reportValidity()) return;
+
+    const name = (document.getElementById('g-name') as HTMLInputElement).value.trim();
+    const color = (document.getElementById('g-color') as HTMLSelectElement).value;
+    const button = document.getElementById('save-grupo') as HTMLButtonElement | null;
+    if (button) button.disabled = true;
+
+    try {
+      if (grupoEdit) {
+        const { grupo } = await api.updateGrupo(grupoEdit.id, {
+          name,
+          color,
+          ...grupoDraft,
+        });
+        grupos = grupos.map((item) => (item.id === grupo.id ? { ...item, ...grupo } : item));
+        // Las fichas del grupo heredan la presentacion: recargar para repintar
+        await load();
+      } else {
+        const { grupo } = await api.createGrupo({ name, color });
+        grupos = [...grupos, { ...grupo, fichas: 0 }].sort((a, b) => a.position - b.position);
+        render();
+      }
+
+      grupoDialog?.close();
+    } catch (error) {
+      showGrupoError(errorMessage(error));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  deleteGrupoBtn?.addEventListener('click', async () => {
+    if (!grupoEdit) return;
+    if (!window.confirm(`¿Eliminar el grupo "${grupoEdit.name}"? Las fichas quedan sin grupo.`)) {
+      return;
+    }
+
+    try {
+      await api.deleteGrupo(grupoEdit.id);
+      grupoDialog?.close();
+      await load();
+    } catch (error) {
+      showGrupoError(errorMessage(error));
+    }
+  });
+
+  document.querySelectorAll<HTMLInputElement>('[data-upload]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      const field = input.dataset.upload as 'headerUrl' | 'footerUrl' | 'fondoUrl' | undefined;
+      if (!file || !field || !grupoEdit) return;
+
+      input.disabled = true;
+      try {
+        const { url } = await api.uploadMedia(file);
+        grupoDraft[field] = url;
+        syncMedia();
+        renderGroupPreview();
+      } catch (error) {
+        showGrupoError(errorMessage(error));
+      } finally {
+        input.disabled = false;
+        input.value = '';
+      }
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-clear]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const field = button.dataset.clear as 'headerUrl' | 'footerUrl' | 'fondoUrl' | undefined;
+      if (!field || !grupoEdit) return;
+      grupoDraft[field] = null;
+      syncMedia();
+      renderGroupPreview();
+    });
+  });
+
+  document.querySelectorAll<HTMLInputElement>('[data-logo-x]').forEach((input) => {
+    input.addEventListener('input', () => {
+      if (input.dataset.logoX === 'header') grupoDraft.headerX = Number(input.value);
+      else grupoDraft.footerX = Number(input.value);
+      renderGroupPreview();
+    });
+  });
+
+  document.querySelectorAll<HTMLInputElement>('[data-logo-scale]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const scale = Math.max(0.4, Math.min(2.2, Number(input.value) / 100));
+      if (input.dataset.logoScale === 'header') grupoDraft.headerScale = scale;
+      else grupoDraft.footerScale = scale;
+      renderGroupPreview();
+    });
+  });
+
+  // --------------------------------------------------------- Acciones grupo
+  board?.addEventListener('click', async (event) => {
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-group-action]');
+    if (!target) return;
+
+    const action = target.dataset.groupAction;
+    const grupo = grupos.find((item) => item.id === target.dataset.groupId);
+    if (!grupo) return;
+
+    if (action === 'presentation') {
+      openGrupo(grupo);
+      return;
+    }
+
+    if (action === 'new-ficha') {
+      openNewFicha(grupo.id);
+      return;
+    }
+
+    if (action === 'delete') {
+      if (!window.confirm(`¿Eliminar el grupo "${grupo.name}"? Las fichas quedan sin grupo.`)) return;
+      try {
+        await api.deleteGrupo(grupo.id);
+        await load();
+      } catch (error) {
+        showError(errorMessage(error));
+      }
+      return;
+    }
+
+    if (action === 'up' || action === 'down') {
+      const sorted = [...grupos].sort((a, b) => a.position - b.position);
+      const index = sorted.findIndex((item) => item.id === grupo.id);
+      const swap = action === 'up' ? index - 1 : index + 1;
+      if (swap < 0 || swap >= sorted.length) return;
+
+      const other = sorted[swap];
+      try {
+        await Promise.all([
+          api.updateGrupo(grupo.id, { position: other.position }),
+          api.updateGrupo(other.id, { position: grupo.position }),
+        ]);
+        await load();
+      } catch (error) {
+        showError(errorMessage(error));
+      }
+    }
+  });
+
+  // ------------------------------------------------------------- Global
+  document.querySelectorAll<HTMLElement>('[data-close]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dialog = document.getElementById(button.dataset.close ?? '') as HTMLDialogElement | null;
+      dialog?.close();
+    });
+  });
+
+  document.querySelectorAll<HTMLDialogElement>('dialog').forEach((dialog) => {
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+
+  document.getElementById('new-ficha')?.addEventListener('click', () => openNewFicha());
+  document.getElementById('new-grupo')?.addEventListener('click', () => openGrupo(null));
+
   search?.addEventListener('input', render);
 
   // --------------------------------------------------------------- Init
   canEdit = can(session, 'editar_ficha');
   if (session) {
     await load();
+
+    const deepLink = new URLSearchParams(window.location.search).get('grupo');
+    if (deepLink) {
+      const grupo = grupos.find((item) => item.id === deepLink);
+      if (grupo && canEdit) openGrupo(grupo);
+    }
   }
 </script>

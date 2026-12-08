@@ -1,10 +1,10 @@
-/**
- * Seed autoritativo de identidad.
+﻿/**
+ * Seed autoritativo de identidad y contenido de ejemplo.
  *
  * - Crea/actualiza los 3 roles y los 9 permisos.
- * - Sincroniza los vinculos rol-permiso con la matriz de `domain/rbac.ts`
- *   (elimina los que ya no estan declarados).
+ * - Sincroniza los vinculos rol-permiso con la matriz de `domain/rbac.ts`.
  * - Crea el usuario admin inicial si no existe; nunca sobrescribe su clave.
+ * - Crea 5 fichas de ejemplo y 4 grupos (con su presentacion compartida).
  *
  * Ejecutar: pnpm db:seed
  */
@@ -115,11 +115,12 @@ async function seedAdmin(): Promise<void> {
 const SAMPLE_FICHAS = [
   {
     referencia: 'JLC-AF9105',
+    sku: 'AF9105-BK',
     titular: 'AIR FRYER',
     subtitulo: '2.8LT',
     tag: null,
     caracteristicas:
-      'Selector de temperatura hasta 200°C / Temporizador de 60 min. / Capacidad de 2.8 Lt. / Mango frío al tacto / Fácil limpieza / Superficie antiadherente / Diseño de perilla rómbico (mayor agarre) / Sistema de cocción con aire caliente a 360° / Indicador de encendido (verde) y apagado (rojo) / 120V - 60Hz - 1200W.',
+      'Selector de temperatura hasta 200°C / Temporizador de 60 min. / Capacidad de 2.8 Lt. / Mango frío al tacto / Fácil limpieza / Superficie antiadherente / Diseño de perilla rómbico (mayor agarre en perillas) / Sistema de cocción con aire caliente a 360° / Indicador de encendido (verde) y apagado (rojo) / 120V - 60Hz - 1200W.',
     destacadoValor: '1200W',
     destacadoEtiqueta: 'Potencia',
     sello: null,
@@ -136,6 +137,7 @@ const SAMPLE_FICHAS = [
   },
   {
     referencia: 'JLC-65A71SGO',
+    sku: 'TV65A71-BK',
     titular: 'TELEVISOR',
     subtitulo: 'SMART 65"',
     tag: 'LANZAMIENTO',
@@ -157,6 +159,7 @@ const SAMPLE_FICHAS = [
   },
   {
     referencia: 'JLC-SP2100',
+    sku: 'SP2100-BK',
     titular: 'PARLANTE',
     subtitulo: '10x2W RMS PORTÁTIL BLUETOOTH',
     tag: 'PROMOCIONAL',
@@ -178,6 +181,7 @@ const SAMPLE_FICHAS = [
   },
   {
     referencia: 'JLC-VT400',
+    sku: 'VT400-SS',
     titular: 'VITRINA',
     subtitulo: 'PANORÁMICA 400 L',
     tag: 'LANZAMIENTO',
@@ -203,6 +207,7 @@ const SAMPLE_FICHAS = [
   },
   {
     referencia: 'JLC-NF400',
+    sku: 'NF400-SS',
     titular: 'NEVERA',
     subtitulo: 'NO FROST 2 PUERTAS',
     tag: null,
@@ -237,12 +242,18 @@ async function seedFichas(): Promise<void> {
   let created = 0;
   for (const sample of SAMPLE_FICHAS) {
     const existing = await prisma.ficha.findUnique({ where: { referencia: sample.referencia } });
-    if (existing) continue;
+    if (existing) {
+      if (!existing.sku && sample.sku) {
+        await prisma.ficha.update({ where: { id: existing.id }, data: { sku: sample.sku } });
+      }
+      continue;
+    }
 
     await prisma.ficha.create({
       data: {
         id: randomUUID(),
         referencia: sample.referencia,
+        sku: sample.sku,
         titular: sample.titular,
         subtitulo: sample.subtitulo,
         tag: sample.tag,
@@ -265,10 +276,42 @@ async function seedFichas(): Promise<void> {
   console.log(`[seed] fichas: ${created} creadas, ${SAMPLE_FICHAS.length - created} ya existian`);
 }
 
+const SAMPLE_GROUPS = [
+  { name: 'Línea blanca', color: 'slate', refs: ['JLC-NF400', 'JLC-VT400'] },
+  { name: 'Audio', color: 'violet', refs: ['JLC-SP2100'] },
+  { name: 'Televisores', color: 'teal', refs: ['JLC-65A71SGO'] },
+  { name: 'Pequeños electrodomésticos', color: 'amber', refs: ['JLC-AF9105'] },
+];
+
+/** Colecciones de ejemplo; solo asigna fichas que aun no tienen grupo. */
+async function seedGrupos(): Promise<void> {
+  let position = await prisma.fichaGrupo.count();
+  let created = 0;
+
+  for (const group of SAMPLE_GROUPS) {
+    let row = await prisma.fichaGrupo.findFirst({ where: { name: group.name } });
+    if (!row) {
+      row = await prisma.fichaGrupo.create({
+        data: { id: randomUUID(), name: group.name, color: group.color, position: position },
+      });
+      position += 1;
+      created += 1;
+    }
+
+    await prisma.ficha.updateMany({
+      where: { referencia: { in: group.refs }, grupoId: null },
+      data: { grupoId: row.id },
+    });
+  }
+
+  console.log(`[seed] grupos: ${created} creados`);
+}
+
 try {
   await seedRolesAndPermissions();
   await seedAdmin();
   await seedFichas();
+  await seedGrupos();
   console.log('[seed] listo');
 } catch (error) {
   console.error('[seed] fallo:', error);

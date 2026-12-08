@@ -12,6 +12,7 @@ const TEXT_FIELDS = [
   'titular',
   'subtitulo',
   'referencia',
+  'sku',
   'tag',
   'destacadoValor',
   'destacadoEtiqueta',
@@ -69,6 +70,9 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
     subtitle.hidden = !ficha.subtitulo;
     subtitle.classList.toggle('titular__sub--block', (ficha.subtitulo?.length ?? 0) > 14);
   }
+
+  const skuRow = root.querySelector<HTMLElement>('[data-sku-row]');
+  if (skuRow) skuRow.hidden = !ficha.sku;
 
   const destacadoLabel = root.querySelector<HTMLElement>('[data-field="destacadoEtiqueta"]');
   if (destacadoLabel) destacadoLabel.hidden = !ficha.destacadoEtiqueta;
@@ -140,39 +144,45 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
 
   root.dataset.fichaId = ficha.id;
 
-  // --- Presentacion: encabezado, pie y fondo propios ---------------------
+  // --- Presentacion: logos y fondo heredados del grupo -------------------
+  const grupo = ficha.grupo;
+  const headerLogo = grupo?.headerUrl ?? null;
+  const footerLogo = grupo?.footerUrl ?? null;
+  const fondoUrl = grupo?.fondoUrl ?? null;
+
+  const brand = root.querySelector<HTMLElement>('[data-default-brand]');
+  if (brand) brand.hidden = Boolean(headerLogo);
+
   const customHeader = root.querySelector<HTMLImageElement>('[data-custom-header]');
   if (customHeader) {
-    if (ficha.headerUrl) {
-      customHeader.src = ficha.headerUrl;
+    if (headerLogo) {
+      customHeader.src = headerLogo;
       customHeader.hidden = false;
+      customHeader.style.setProperty('--logo-x', `${grupo?.headerX ?? 0}px`);
+      customHeader.style.setProperty('--logo-scale', String(grupo?.headerScale ?? 1));
     } else {
       customHeader.removeAttribute('src');
       customHeader.hidden = true;
     }
   }
-  root.querySelectorAll<HTMLElement>('[data-default-header]').forEach((element) => {
-    element.hidden = Boolean(ficha.headerUrl);
-  });
 
   const customFooter = root.querySelector<HTMLImageElement>('[data-custom-footer]');
   if (customFooter) {
-    if (ficha.footerUrl) {
-      customFooter.src = ficha.footerUrl;
+    if (footerLogo) {
+      customFooter.src = footerLogo;
       customFooter.hidden = false;
+      customFooter.style.setProperty('--logo-x', `${grupo?.footerX ?? 0}px`);
+      customFooter.style.setProperty('--logo-scale', String(grupo?.footerScale ?? 1));
     } else {
       customFooter.removeAttribute('src');
       customFooter.hidden = true;
     }
   }
-  root.querySelectorAll<HTMLElement>('[data-default-footer]').forEach((element) => {
-    element.hidden = Boolean(ficha.footerUrl);
-  });
 
   const background = root.querySelector<HTMLElement>('.sheet__bg');
   if (background) {
-    if (ficha.fondoUrl) {
-      background.style.backgroundImage = `url("${ficha.fondoUrl}")`;
+    if (fondoUrl) {
+      background.style.backgroundImage = `url("${fondoUrl}")`;
       background.style.backgroundSize = 'cover';
       background.style.backgroundPosition = 'center';
       background.style.backgroundRepeat = 'no-repeat';

@@ -93,9 +93,30 @@ model RolePermission {
 
 // ------------------------------------------------------------------ Fichas
 
+/// Grupo de fichas: tambien es el "tema" visual (encabezado, pie y fondo)
+/// que comparten todas las fichas del grupo.
+model FichaGrupo {
+  id        String   @id @default(uuid())
+  name      String
+  color     String   @default("teal")
+  position  Int      @default(0)
+  headerUrl String?
+  headerX   Int      @default(0)
+  headerScale Float  @default(1)
+  footerUrl String?
+  footerX   Int      @default(0)
+  footerScale Float  @default(1)
+  fondoUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  fichas Ficha[]
+}
+
 model Ficha {
   id                 String    @id
   referencia         String    @unique
+  sku                String?   @unique
   titular            String
   subtitulo          String?
   tag                String?
@@ -108,20 +129,21 @@ model Ficha {
   iconosUno          String?
   iconosDos          String?
   productoUrl        String?
-  headerUrl          String?
-  footerUrl          String?
-  fondoUrl           String?
   fondo              String    @default("acero")
   layout             String
   version            Int       @default(1)
   status             String    @default("borrador")
+  grupoId            String?
   createdBy          String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
 
+  grupo FichaGrupo? @relation(fields: [grupoId], references: [id], onDelete: SetNull)
+
   @@index([updatedAt])
   @@index([referencia])
+  @@index([grupoId])
 }
 
 // --------------------------------------------------------------- Auditoria

@@ -12,6 +12,7 @@ import FichaSheet from './FichaSheet.astro';
 const dummy: Ficha = {
   id: 'template',
   referencia: 'REF-000',
+  sku: 'SKU-000',
   titular: 'TITULAR',
   subtitulo: 'SUBTITULO',
   tag: 'ETIQUETA',
@@ -23,10 +24,9 @@ const dummy: Ficha = {
   iconosUno: ['bluetooth'],
   iconosDos: ['wifi'],
   productoUrl: null,
-  headerUrl: null,
-  footerUrl: null,
-  fondoUrl: null,
   fondo: 'acero',
+  grupoId: null,
+  grupo: null,
   layout: {
     left: ['titular', 'referencia', 'destacado', 'caracteristicas', 'iconosUno'],
     right: ['producto', 'tag', 'sello', 'especificaciones'],

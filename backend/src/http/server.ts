@@ -10,6 +10,7 @@ import { registerAuth } from './plugins/auth.js';
 import { registerOriginGuard } from './plugins/origin-guard.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { fichasRoutes } from './routes/fichas.routes.js';
+import { gruposRoutes } from './routes/grupos.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
 import { meRoutes } from './routes/me.routes.js';
 import { mediaRoutes } from './routes/media.routes.js';
@@ -97,6 +98,7 @@ export async function buildServer(container: Container): Promise<FastifyInstance
   await app.register(meRoutes(container.authorizer), { prefix: '/api' });
   await app.register(usersRoutes(container.userService, container.authorizer), { prefix: '/api' });
   await app.register(fichasRoutes(container.fichaService, container.authorizer), { prefix: '/api' });
+  await app.register(gruposRoutes(container.grupoService, container.authorizer), { prefix: '/api' });
   await app.register(
     mediaRoutes(container.authorizer, { dir: config.media.dir, maxBytes: config.media.maxBytes }),
     { prefix: '/api' },

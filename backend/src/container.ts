@@ -1,12 +1,14 @@
 import { config as appConfig, type AppConfig } from './config/env.js';
 import { AuthService } from './application/auth-service.js';
 import { FichaService } from './application/ficha-service.js';
+import { GrupoService } from './application/grupo-service.js';
 import { UserService } from './application/user-service.js';
 import { Authorizer } from './domain/authorizer.js';
 import { createPrismaClient } from './infrastructure/db/prisma.js';
 import { PrismaPermissionResolver } from './infrastructure/authz/prisma-permission-resolver.js';
 import { PrismaAuditLog } from './infrastructure/audit/prisma-audit-log.js';
 import { PrismaFichaRepository } from './infrastructure/repositories/prisma-ficha.repository.js';
+import { PrismaGrupoRepository } from './infrastructure/repositories/prisma-grupo.repository.js';
 import { PrismaSessionRepository } from './infrastructure/repositories/prisma-session.repository.js';
 import { PrismaUserRepository } from './infrastructure/repositories/prisma-user.repository.js';
 
@@ -16,11 +18,13 @@ export interface Container {
   users: PrismaUserRepository;
   sessions: PrismaSessionRepository;
   fichas: PrismaFichaRepository;
+  grupos: PrismaGrupoRepository;
   audit: PrismaAuditLog;
   authorizer: Authorizer;
   auth: AuthService;
   userService: UserService;
   fichaService: FichaService;
+  grupoService: GrupoService;
 }
 
 /**
@@ -32,6 +36,7 @@ export function createContainer(): Container {
   const users = new PrismaUserRepository(prisma);
   const sessions = new PrismaSessionRepository(prisma);
   const fichas = new PrismaFichaRepository(prisma);
+  const grupos = new PrismaGrupoRepository(prisma);
   const audit = new PrismaAuditLog(prisma);
   const authorizer = new Authorizer(new PrismaPermissionResolver(prisma));
 
@@ -46,6 +51,7 @@ export function createContainer(): Container {
 
   const userService = new UserService({ users, sessions, audit });
   const fichaService = new FichaService({ fichas, audit });
+  const grupoService = new GrupoService({ grupos, audit });
 
   return {
     config: appConfig,
@@ -53,10 +59,12 @@ export function createContainer(): Container {
     users,
     sessions,
     fichas,
+    grupos,
     audit,
     authorizer,
     auth,
     userService,
     fichaService,
+    grupoService,
   };
 }

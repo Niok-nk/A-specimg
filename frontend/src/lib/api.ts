@@ -6,7 +6,7 @@
  * envia con `credentials: 'include'`.
  */
 
-import type { Ficha } from './fichas';
+import type { Ficha, FichaGrupo } from './fichas';
 
 export type Role = 'admin' | 'creador' | 'visitante';
 
@@ -191,6 +191,39 @@ export const api = {
       method: 'POST',
       body,
     });
+  },
+
+  // ---------------------------------------------------------------- Grupos
+  listGrupos(): Promise<{ grupos: FichaGrupo[] }> {
+    return request<{ grupos: FichaGrupo[] }>('/grupos');
+  },
+
+  createGrupo(input: { name: string; color?: string }): Promise<{ grupo: FichaGrupo }> {
+    return request<{ grupo: FichaGrupo }>('/grupos', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateGrupo(
+    id: string,
+    patch: Partial<{
+      name: string;
+      color: string;
+      position: number;
+      headerUrl: string | null;
+      footerUrl: string | null;
+      fondoUrl: string | null;
+    }>,
+  ): Promise<{ grupo: FichaGrupo }> {
+    return request<{ grupo: FichaGrupo }>(`/grupos/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  deleteGrupo(id: string): Promise<null> {
+    return request<null>(`/grupos/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 };
 
