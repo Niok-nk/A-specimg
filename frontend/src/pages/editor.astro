@@ -26,6 +26,87 @@ import Icon from '../components/ui/Icon.astro';
       <section class="card">
         <header class="card__header">
           <div>
+            <h2 class="card__title">Presentación</h2>
+            <p class="card__subtitle">Encabezado y pie en SVG, fondo en WebP</p>
+          </div>
+        </header>
+        <div class="card__body presentation">
+          <div class="media-field">
+            <div class="media-field__head">
+              <p class="field__label">Encabezado</p>
+              <span class="field__hint">SVG · 1080 × 250 px</span>
+            </div>
+            <div class="media-field__row">
+              <label class="btn btn--secondary btn--sm" for="up-header">Subir SVG</label>
+              <input
+                class="sr-only"
+                id="up-header"
+                type="file"
+                accept="image/svg+xml,.svg"
+                data-upload="headerUrl"
+              />
+              <button type="button" class="btn btn--ghost btn--sm" data-clear="headerUrl" disabled>
+                Quitar
+              </button>
+              <span class="field__hint" data-name="headerUrl">Sin archivo</span>
+            </div>
+            <img class="media-field__preview" data-preview="headerUrl" alt="" hidden />
+          </div>
+
+          <div class="media-field">
+            <div class="media-field__head">
+              <p class="field__label">Pie</p>
+              <span class="field__hint">SVG · 1080 × 220 px</span>
+            </div>
+            <div class="media-field__row">
+              <label class="btn btn--secondary btn--sm" for="up-footer">Subir SVG</label>
+              <input
+                class="sr-only"
+                id="up-footer"
+                type="file"
+                accept="image/svg+xml,.svg"
+                data-upload="footerUrl"
+              />
+              <button type="button" class="btn btn--ghost btn--sm" data-clear="footerUrl" disabled>
+                Quitar
+              </button>
+              <span class="field__hint" data-name="footerUrl">Sin archivo</span>
+            </div>
+            <img class="media-field__preview" data-preview="footerUrl" alt="" hidden />
+          </div>
+
+          <div class="media-field">
+            <div class="media-field__head">
+              <p class="field__label">Fondo</p>
+              <span class="field__hint">WebP · 1080 × 1350 px</span>
+            </div>
+            <div class="media-field__row">
+              <label class="btn btn--secondary btn--sm" for="up-fondo">Subir WebP</label>
+              <input
+                class="sr-only"
+                id="up-fondo"
+                type="file"
+                accept="image/webp,.webp"
+                data-upload="fondoUrl"
+              />
+              <button type="button" class="btn btn--ghost btn--sm" data-clear="fondoUrl" disabled>
+                Quitar
+              </button>
+              <span class="field__hint" data-name="fondoUrl">Sin archivo</span>
+            </div>
+            <img class="media-field__preview media-field__preview--bg" data-preview="fondoUrl" alt="" hidden />
+          </div>
+
+          <p class="field__hint">
+            Los archivos se sirven desde <code>/api/media</code>. Si subes un encabezado o pie propio,
+            se ocultan la banda navy y la marca por defecto.
+          </p>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <div>
             <h2 class="card__title">Contenido</h2>
             <p class="card__subtitle">Los cambios se reflejan al instante en la vista previa</p>
           </div>
@@ -256,6 +337,50 @@ import Icon from '../components/ui/Icon.astro';
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-4);
+  }
+
+  .presentation {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .media-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .media-field__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .media-field__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .media-field__preview {
+    width: 100%;
+    max-height: 110px;
+    object-fit: contain;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background:
+      linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 0 0 / 16px 16px,
+      linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 8px 8px / 16px 16px,
+      #fff;
+  }
+
+  .media-field__preview--bg {
+    width: 120px;
+    height: 150px;
+    object-fit: cover;
   }
 
   .field--full {
@@ -562,7 +687,69 @@ import Icon from '../components/ui/Icon.astro';
       viewLink.hidden = false;
       viewLink.href = `/ficha?id=${encodeURIComponent(ficha.id)}`;
     }
+
+    syncMedia();
   }
+
+  // ---------------------------------------------------------- Presentación
+  type MediaField = 'headerUrl' | 'footerUrl' | 'fondoUrl';
+
+  function syncMedia(): void {
+    if (!ficha) return;
+
+    for (const field of ['headerUrl', 'footerUrl', 'fondoUrl'] as const) {
+      const value = ficha[field];
+      const preview = document.querySelector<HTMLImageElement>(`[data-preview="${field}"]`);
+      const name = document.querySelector<HTMLElement>(`[data-name="${field}"]`);
+      const clear = document.querySelector<HTMLButtonElement>(`[data-clear="${field}"]`);
+
+      if (preview) {
+        if (value) {
+          preview.src = value;
+          preview.hidden = false;
+        } else {
+          preview.removeAttribute('src');
+          preview.hidden = true;
+        }
+      }
+      if (name) name.textContent = value ? 'Archivo cargado' : 'Sin archivo';
+      if (clear) clear.disabled = !value;
+    }
+  }
+
+  document.querySelectorAll<HTMLInputElement>('[data-upload]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      const field = input.dataset.upload as MediaField | undefined;
+      if (!file || !field || !ficha) return;
+
+      clearAlerts();
+      input.disabled = true;
+
+      try {
+        const { url } = await api.uploadMedia(file);
+        ficha[field] = url;
+        syncMedia();
+        refresh();
+        showOk('Archivo cargado. Recuerda guardar los cambios.');
+      } catch (error) {
+        showError(errorMessage(error));
+      } finally {
+        input.disabled = false;
+        input.value = '';
+      }
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-clear]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const field = button.dataset.clear as MediaField | undefined;
+      if (!field || !ficha) return;
+      ficha[field] = null;
+      syncMedia();
+      refresh();
+    });
+  });
 
   document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
     '[data-field-input]',
@@ -871,6 +1058,9 @@ import Icon from '../components/ui/Icon.astro';
       iconosUno: source.iconosUno,
       iconosDos: source.iconosDos,
       productoUrl: source.productoUrl,
+      headerUrl: source.headerUrl,
+      footerUrl: source.footerUrl,
+      fondoUrl: source.fondoUrl,
       fondo: source.fondo,
       layout: source.layout,
       status: source.status,

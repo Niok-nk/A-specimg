@@ -139,6 +139,52 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
   }
 
   root.dataset.fichaId = ficha.id;
+
+  // --- Presentacion: encabezado, pie y fondo propios ---------------------
+  const customHeader = root.querySelector<HTMLImageElement>('[data-custom-header]');
+  if (customHeader) {
+    if (ficha.headerUrl) {
+      customHeader.src = ficha.headerUrl;
+      customHeader.hidden = false;
+    } else {
+      customHeader.removeAttribute('src');
+      customHeader.hidden = true;
+    }
+  }
+  root.querySelectorAll<HTMLElement>('[data-default-header]').forEach((element) => {
+    element.hidden = Boolean(ficha.headerUrl);
+  });
+
+  const customFooter = root.querySelector<HTMLImageElement>('[data-custom-footer]');
+  if (customFooter) {
+    if (ficha.footerUrl) {
+      customFooter.src = ficha.footerUrl;
+      customFooter.hidden = false;
+    } else {
+      customFooter.removeAttribute('src');
+      customFooter.hidden = true;
+    }
+  }
+  root.querySelectorAll<HTMLElement>('[data-default-footer]').forEach((element) => {
+    element.hidden = Boolean(ficha.footerUrl);
+  });
+
+  const background = root.querySelector<HTMLElement>('.sheet__bg');
+  if (background) {
+    if (ficha.fondoUrl) {
+      background.style.backgroundImage = `url("${ficha.fondoUrl}")`;
+      background.style.backgroundSize = 'cover';
+      background.style.backgroundPosition = 'center';
+      background.style.backgroundRepeat = 'no-repeat';
+      root.classList.add('sheet--bg-custom');
+    } else {
+      background.style.removeProperty('background-image');
+      background.style.removeProperty('background-size');
+      background.style.removeProperty('background-position');
+      background.style.removeProperty('background-repeat');
+      root.classList.remove('sheet--bg-custom');
+    }
+  }
 }
 
 function renderIcons(root: HTMLElement, blockId: 'iconosUno' | 'iconosDos', slugs: string[]): void {

@@ -17,9 +17,11 @@ const { layout } = ficha;
   <div class="sheet__grain" aria-hidden="true"></div>
   <div class="sheet__floor" aria-hidden="true"></div>
 
-  <header class="sheet__header" aria-hidden="true"></header>
-  <div class="sheet__header-line" aria-hidden="true"></div>
-  <div class="sheet__brand"><JlcMarca /></div>
+  <header class="sheet__header" aria-hidden="true" data-default-header></header>
+  <div class="sheet__header-line" aria-hidden="true" data-default-header></div>
+  <div class="sheet__brand" data-default-header><JlcMarca /></div>
+
+  <img class="sheet__custom sheet__custom--header" data-custom-header alt="" hidden />
 
   <div class="sheet__content">
     <div
@@ -39,13 +41,15 @@ const { layout } = ficha;
     </div>
   </div>
 
-  <footer class="sheet__footer" aria-hidden="true"></footer>
-  <div class="sheet__footer-line" aria-hidden="true"></div>
+  <footer class="sheet__footer" aria-hidden="true" data-default-footer></footer>
+  <div class="sheet__footer-line" aria-hidden="true" data-default-footer></div>
 
-  <div class="sheet__cta">
+  <div class="sheet__cta" data-default-footer>
     <span class="cta__top"><i>≋</i> VIVE BIEN, <i>≋</i></span>
     <span class="cta__bottom">vivemejor</span>
   </div>
+
+  <img class="sheet__custom sheet__custom--footer" data-custom-footer alt="" hidden />
 </article>
 
 <style>
@@ -216,6 +220,34 @@ const { layout } = ficha;
     gap: 2px;
     color: #fff;
     text-align: right;
+  }
+
+  /* ------------------------------------------------- Encabezado/pie propios */
+  .sheet__custom {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    z-index: 2;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  .sheet__custom--header {
+    top: 0;
+    height: 250px;
+    object-position: left top;
+  }
+
+  .sheet__custom--footer {
+    bottom: 0;
+    height: 220px;
+    object-position: left bottom;
+  }
+
+  /* Con fondo propio no se superponen el piso ni el grano */
+  .sheet--bg-custom .sheet__floor,
+  .sheet--bg-custom .sheet__grain {
+    display: none;
   }
 
   .cta__top {

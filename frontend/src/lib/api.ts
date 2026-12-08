@@ -73,7 +73,10 @@ interface ErrorPayload {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body !== undefined) headers.set('content-type', 'application/json');
+  // FormData deja que el navegador fije el boundary; el resto va como JSON.
+  if (init.body !== undefined && !(init.body instanceof FormData)) {
+    headers.set('content-type', 'application/json');
+  }
 
   let response: Response;
   try {
@@ -178,6 +181,16 @@ export const api = {
 
   archiveFicha(id: string): Promise<null> {
     return request<null>(`/fichas/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  /** Sube un SVG (encabezado/pie) o WebP (fondo) y devuelve su URL. */
+  uploadMedia(file: File): Promise<{ url: string; kind: 'svg' | 'webp'; bytes: number }> {
+    const body = new FormData();
+    body.append('file', file);
+    return request<{ url: string; kind: 'svg' | 'webp'; bytes: number }>('/media', {
+      method: 'POST',
+      body,
+    });
   },
 };
 
