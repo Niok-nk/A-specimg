@@ -18,7 +18,6 @@ const { layout } = ficha;
   <div class="sheet__floor" aria-hidden="true"></div>
 
   <header class="sheet__header" aria-hidden="true"></header>
-  <div class="sheet__header-line" aria-hidden="true"></div>
   <div class="sheet__brand" data-default-brand><JlcMarca /></div>
 
   <img class="sheet__logo sheet__logo--header" data-custom-header alt="" hidden />
@@ -42,7 +41,6 @@ const { layout } = ficha;
   </div>
 
   <footer class="sheet__footer" aria-hidden="true"></footer>
-  <div class="sheet__footer-line" aria-hidden="true"></div>
 
   <div class="sheet__cta">
     <span class="cta__top"><i>≋</i> VIVE BIEN, <i>≋</i></span>
@@ -128,17 +126,6 @@ const { layout } = ficha;
     clip-path: polygon(0 0, 100% 0, 100% 38%, 0 86%);
   }
 
-  .sheet__header-line {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 1;
-    height: 254px;
-    background: linear-gradient(90deg, #ffffff 0%, #e2ecf1 55%, #b9cfda 100%);
-    clip-path: polygon(0 86.5%, 100% 38.5%, 100% 41.6%, 0 89.6%);
-  }
-
   .sheet__brand {
     position: absolute;
     top: 20px;
@@ -198,15 +185,6 @@ const { layout } = ficha;
     height: 220px;
     background: linear-gradient(100deg, #143c55 0%, #0e2c40 52%, #1a5069 100%);
     clip-path: polygon(0 100%, 100% 25%, 100% 100%);
-  }
-
-  .sheet__footer-line {
-    position: absolute;
-    inset: auto 0 0 0;
-    z-index: 1;
-    height: 224px;
-    background: linear-gradient(90deg, #eef6f9 0%, #ffffff 60%, #c9dce5 100%);
-    clip-path: polygon(0 96.4%, 100% 21.4%, 100% 25%, 0 100%);
   }
 
   .sheet__cta {
