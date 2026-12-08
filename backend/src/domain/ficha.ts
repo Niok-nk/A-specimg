@@ -50,6 +50,12 @@ export interface FichaContent {
   iconosUno: string[];
   iconosDos: string[];
   productoUrl: string | null;
+  /** SVG del encabezado; reemplaza la banda navy y la marca. */
+  headerUrl: string | null;
+  /** SVG del pie; reemplaza la banda y el CTA. */
+  footerUrl: string | null;
+  /** Imagen WebP de fondo a sangre. */
+  fondoUrl: string | null;
   fondo: string;
 }
 

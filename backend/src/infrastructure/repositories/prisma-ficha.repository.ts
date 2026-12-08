@@ -34,6 +34,9 @@ function toRecord(row: Prisma.FichaGetPayload<object>): FichaRecord {
     iconosUno: parseJson(row.iconosUno, []),
     iconosDos: parseJson(row.iconosDos, []),
     productoUrl: row.productoUrl,
+    headerUrl: row.headerUrl,
+    footerUrl: row.footerUrl,
+    fondoUrl: row.fondoUrl,
     fondo: row.fondo,
     layout: normalizeLayout(parseJson(row.layout, DEFAULT_LAYOUT)),
     version: row.version,
@@ -59,6 +62,9 @@ function toData(input: CreateFichaInput | UpdateFichaInput): Prisma.FichaUncheck
   if (input.iconosUno !== undefined) data.iconosUno = JSON.stringify(input.iconosUno);
   if (input.iconosDos !== undefined) data.iconosDos = JSON.stringify(input.iconosDos);
   if (input.productoUrl !== undefined) data.productoUrl = input.productoUrl;
+  if (input.headerUrl !== undefined) data.headerUrl = input.headerUrl;
+  if (input.footerUrl !== undefined) data.footerUrl = input.footerUrl;
+  if (input.fondoUrl !== undefined) data.fondoUrl = input.fondoUrl;
   if (input.fondo !== undefined) data.fondo = input.fondo;
   if (input.layout !== undefined) data.layout = JSON.stringify(input.layout);
   if (input.status !== undefined) data.status = input.status;
@@ -126,6 +132,9 @@ export class PrismaFichaRepository implements FichaRepository {
         iconosUno: JSON.stringify(input.iconosUno ?? []),
         iconosDos: JSON.stringify(input.iconosDos ?? []),
         productoUrl: input.productoUrl ?? null,
+        headerUrl: input.headerUrl ?? null,
+        footerUrl: input.footerUrl ?? null,
+        fondoUrl: input.fondoUrl ?? null,
         fondo: input.fondo ?? 'acero',
         layout: JSON.stringify(input.layout ?? DEFAULT_LAYOUT),
         status: input.status ?? 'borrador',

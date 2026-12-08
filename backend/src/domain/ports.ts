@@ -93,6 +93,9 @@ export interface CreateFichaInput {
   iconosUno?: string[];
   iconosDos?: string[];
   productoUrl?: string | null;
+  headerUrl?: string | null;
+  footerUrl?: string | null;
+  fondoUrl?: string | null;
   fondo?: string;
   layout?: FichaLayout;
   status?: string;

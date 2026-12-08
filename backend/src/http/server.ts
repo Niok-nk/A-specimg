@@ -1,5 +1,6 @@
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
+import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 
@@ -11,6 +12,7 @@ import { authRoutes } from './routes/auth.routes.js';
 import { fichasRoutes } from './routes/fichas.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
 import { meRoutes } from './routes/me.routes.js';
+import { mediaRoutes } from './routes/media.routes.js';
 import { metaRoutes } from './routes/meta.routes.js';
 import { usersRoutes } from './routes/users.routes.js';
 
@@ -36,6 +38,9 @@ export async function buildServer(container: Container): Promise<FastifyInstance
     crossOriginResourcePolicy: { policy: 'same-site' },
   });
   await app.register(cookie);
+  await app.register(multipart, {
+    limits: { fileSize: config.media.maxBytes, files: 1 },
+  });
   await app.register(rateLimit, {
     global: false,
     errorResponseBuilder: (_request, context) => ({
@@ -92,6 +97,10 @@ export async function buildServer(container: Container): Promise<FastifyInstance
   await app.register(meRoutes(container.authorizer), { prefix: '/api' });
   await app.register(usersRoutes(container.userService, container.authorizer), { prefix: '/api' });
   await app.register(fichasRoutes(container.fichaService, container.authorizer), { prefix: '/api' });
+  await app.register(
+    mediaRoutes(container.authorizer, { dir: config.media.dir, maxBytes: config.media.maxBytes }),
+    { prefix: '/api' },
+  );
   await app.register(metaRoutes(container.authorizer), { prefix: '/api' });
 
   return app;

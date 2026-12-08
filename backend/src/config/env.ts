@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { z } from 'zod';
 
 // Node 22: carga backend/.env si existe (en Render/CI se usan variables reales).
@@ -17,6 +18,8 @@ const rawSchema = z.object({
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().max(20).default(5),
   LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().max(24 * 60).default(15),
   TRUST_PROXY: z.string().default('false'),
+  MEDIA_DIR: z.string().default('./uploads'),
+  MEDIA_MAX_MB: z.coerce.number().int().positive().max(20).default(4),
 });
 
 const parsed = rawSchema.safeParse(process.env);
@@ -52,6 +55,10 @@ export const config = {
   login: {
     maxAttempts: raw.LOGIN_MAX_ATTEMPTS,
     lockMs: raw.LOGIN_LOCK_MINUTES * 60 * 1000,
+  },
+  media: {
+    dir: resolve(raw.MEDIA_DIR),
+    maxBytes: raw.MEDIA_MAX_MB * 1024 * 1024,
   },
 } as const;
 

@@ -108,6 +108,9 @@ model Ficha {
   iconosUno          String?
   iconosDos          String?
   productoUrl        String?
+  headerUrl          String?
+  footerUrl          String?
+  fondoUrl           String?
   fondo              String    @default("acero")
   layout             String
   version            Int       @default(1)
