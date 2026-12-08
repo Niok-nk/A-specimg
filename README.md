@@ -157,6 +157,8 @@ fichas. Se edita desde la biblioteca (`/fichas` → grupo → *Presentación*).
 
 - El encabezado y el pie son **contenedores cuadrados** (170 px y 140 px de
   base): el logo nunca se estira a todo el ancho.
+- La ficha **no lleva bandas ni firma**: el lienzo es fondo + contenido + los
+  logos que subas. Si no hay logo de encabezado se dibuja la marca JLC en tinta.
 - El diálogo del grupo incluye vista previa en vivo con los controles de
   posición y escala.
 - Los archivos se suben a `POST /api/media` y se guardan por hash SHA-256 en

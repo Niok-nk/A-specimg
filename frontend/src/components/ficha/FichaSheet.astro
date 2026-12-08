@@ -1,7 +1,6 @@
 ---
 import type { Ficha } from '../../lib/fichas';
 import FichaBlockView from './FichaBlockView.astro';
-import JlcMarca from './JlcMarca.astro';
 import '../../styles/ficha.css';
 
 interface Props {
@@ -16,9 +15,6 @@ const { layout } = ficha;
   <div class="sheet__bg" aria-hidden="true"></div>
   <div class="sheet__grain" aria-hidden="true"></div>
   <div class="sheet__floor" aria-hidden="true"></div>
-
-  <header class="sheet__header" aria-hidden="true"></header>
-  <div class="sheet__brand" data-default-brand><JlcMarca /></div>
 
   <img class="sheet__logo sheet__logo--header" data-custom-header alt="" hidden />
 
@@ -38,13 +34,6 @@ const { layout } = ficha;
     <div class="sheet__band" data-zone="bottom" hidden={layout.bottom.length === 0}>
       {layout.bottom.map((block) => <FichaBlockView id={block} ficha={ficha} />)}
     </div>
-  </div>
-
-  <footer class="sheet__footer" aria-hidden="true"></footer>
-
-  <div class="sheet__cta">
-    <span class="cta__top"><i>≋</i> VIVE BIEN, <i>≋</i></span>
-    <span class="cta__bottom">vivemejor</span>
   </div>
 
   <img class="sheet__logo sheet__logo--footer" data-custom-footer alt="" hidden />
@@ -114,25 +103,6 @@ const { layout } = ficha;
     mask-image: linear-gradient(180deg, transparent 0%, #000 16%);
   }
 
-  /* -------------------------------------------------- Encabezado diagonal */
-  .sheet__header {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 2;
-    height: 250px;
-    background: linear-gradient(102deg, #17415c 0%, #123449 46%, #0e293c 100%);
-    clip-path: polygon(0 0, 100% 0, 100% 38%, 0 86%);
-  }
-
-  .sheet__brand {
-    position: absolute;
-    top: 20px;
-    left: 56px;
-    z-index: 3;
-  }
-
   /* ---------------------------------------------------------- Contenido */
   .sheet__content {
     position: relative;
@@ -140,7 +110,7 @@ const { layout } = ficha;
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: 258px 64px 156px;
+    padding: 196px 64px 140px;
   }
 
   .sheet__grid {
@@ -177,29 +147,6 @@ const { layout } = ficha;
     font-size: 18px;
   }
 
-  /* ------------------------------------------------------------ Pie */
-  .sheet__footer {
-    position: absolute;
-    inset: auto 0 0 0;
-    z-index: 2;
-    height: 220px;
-    background: linear-gradient(100deg, #143c55 0%, #0e2c40 52%, #1a5069 100%);
-    clip-path: polygon(0 100%, 100% 25%, 100% 100%);
-  }
-
-  .sheet__cta {
-    position: absolute;
-    right: 62px;
-    bottom: 38px;
-    z-index: 4;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    color: #fff;
-    text-align: right;
-  }
-
   /* ------------------------------------------- Logos de encabezado y pie */
   .sheet__logo {
     position: absolute;
@@ -226,25 +173,5 @@ const { layout } = ficha;
   .sheet--bg-custom .sheet__floor,
   .sheet--bg-custom .sheet__grain {
     display: none;
-  }
-
-  .cta__top {
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    line-height: 1;
-  }
-
-  .cta__top i {
-    font-style: normal;
-    font-size: 0.85em;
-    opacity: 0.8;
-  }
-
-  .cta__bottom {
-    font-size: 62px;
-    font-weight: 700;
-    line-height: 0.92;
-    letter-spacing: -0.012em;
   }
 </style>

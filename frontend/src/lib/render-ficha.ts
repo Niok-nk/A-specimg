@@ -150,9 +150,6 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
   const footerLogo = grupo?.footerUrl ?? null;
   const fondoUrl = grupo?.fondoUrl ?? null;
 
-  const brand = root.querySelector<HTMLElement>('[data-default-brand]');
-  if (brand) brand.hidden = Boolean(headerLogo);
-
   const customHeader = root.querySelector<HTMLImageElement>('[data-custom-header]');
   if (customHeader) {
     if (headerLogo) {
