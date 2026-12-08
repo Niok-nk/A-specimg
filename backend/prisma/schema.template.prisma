@@ -91,6 +91,36 @@ model RolePermission {
   @@id([roleId, permissionId])
 }
 
+// ------------------------------------------------------------------ Fichas
+
+model Ficha {
+  id                 String    @id
+  referencia         String    @unique
+  titular            String
+  subtitulo          String?
+  tag                String?
+  caracteristicas    String
+  destacadoValor     String?
+  destacadoEtiqueta  String?
+  sello              String?
+  // JSON serializado (compatible SQLite/MySQL, evita tipos nativos)
+  especificaciones   String?
+  iconosUno          String?
+  iconosDos          String?
+  productoUrl        String?
+  fondo              String    @default("acero")
+  layout             String
+  version            Int       @default(1)
+  status             String    @default("borrador")
+  createdBy          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
+
+  @@index([updatedAt])
+  @@index([referencia])
+}
+
 // --------------------------------------------------------------- Auditoria
 
 model AuditLog {

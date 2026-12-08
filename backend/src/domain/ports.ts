@@ -1,4 +1,5 @@
 import type { Permission, RoleName } from './rbac.js';
+import type { FichaRecord, FichaLayout } from './ficha.js';
 import type { UserRecord } from './user.js';
 
 // ---------------------------------------------------------------------------
@@ -63,4 +64,49 @@ export interface AuditLog {
 
 export interface PermissionResolver {
   permissionsFor(userId: string): Promise<ReadonlySet<Permission>>;
+}
+
+// ------------------------------------------------------------------- Fichas
+
+export interface FichaListFilter {
+  search?: string;
+  status?: string;
+  limit: number;
+  offset: number;
+}
+
+export interface FichaListResult {
+  items: FichaRecord[];
+  total: number;
+}
+
+export interface CreateFichaInput {
+  referencia: string;
+  titular: string;
+  subtitulo?: string | null;
+  tag?: string | null;
+  caracteristicas?: string;
+  destacadoValor?: string | null;
+  destacadoEtiqueta?: string | null;
+  sello?: string | null;
+  especificaciones?: { etiqueta: string; valor: string }[];
+  iconosUno?: string[];
+  iconosDos?: string[];
+  productoUrl?: string | null;
+  fondo?: string;
+  layout?: FichaLayout;
+  status?: string;
+  createdBy?: string | null;
+}
+
+export type UpdateFichaInput = Partial<CreateFichaInput>;
+
+export interface FichaRepository {
+  list(filter: FichaListFilter): Promise<FichaListResult>;
+  findById(id: string): Promise<FichaRecord | null>;
+  findByReferencia(referencia: string): Promise<FichaRecord | null>;
+  create(input: CreateFichaInput & { id: string }): Promise<FichaRecord>;
+  update(id: string, expectedVersion: number, input: UpdateFichaInput): Promise<FichaRecord | null>;
+  archive(id: string): Promise<boolean>;
+  count(): Promise<number>;
 }

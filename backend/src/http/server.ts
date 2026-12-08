@@ -8,6 +8,7 @@ import { AppError } from '../domain/errors.js';
 import { registerAuth } from './plugins/auth.js';
 import { registerOriginGuard } from './plugins/origin-guard.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { fichasRoutes } from './routes/fichas.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
 import { meRoutes } from './routes/me.routes.js';
 import { metaRoutes } from './routes/meta.routes.js';
@@ -90,6 +91,7 @@ export async function buildServer(container: Container): Promise<FastifyInstance
   await app.register(authRoutes(container.auth, config), { prefix: '/api' });
   await app.register(meRoutes(container.authorizer), { prefix: '/api' });
   await app.register(usersRoutes(container.userService, container.authorizer), { prefix: '/api' });
+  await app.register(fichasRoutes(container.fichaService, container.authorizer), { prefix: '/api' });
   await app.register(metaRoutes(container.authorizer), { prefix: '/api' });
 
   return app;

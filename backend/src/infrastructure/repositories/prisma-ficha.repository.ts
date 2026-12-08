@@ -1,0 +1,163 @@
+import { randomUUID } from 'node:crypto';
+import type { Prisma, PrismaClient } from '@prisma/client';
+
+import { DEFAULT_LAYOUT, normalizeLayout, type FichaRecord } from '../../domain/ficha.js';
+import type {
+  CreateFichaInput,
+  FichaListFilter,
+  FichaListResult,
+  FichaRepository,
+  UpdateFichaInput,
+} from '../../domain/ports.js';
+
+function parseJson<T>(value: string | null, fallback: T): T {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function toRecord(row: Prisma.FichaGetPayload<object>): FichaRecord {
+  return {
+    id: row.id,
+    referencia: row.referencia,
+    titular: row.titular,
+    subtitulo: row.subtitulo,
+    tag: row.tag,
+    caracteristicas: row.caracteristicas,
+    destacadoValor: row.destacadoValor,
+    destacadoEtiqueta: row.destacadoEtiqueta,
+    sello: row.sello,
+    especificaciones: parseJson(row.especificaciones, []),
+    iconosUno: parseJson(row.iconosUno, []),
+    iconosDos: parseJson(row.iconosDos, []),
+    productoUrl: row.productoUrl,
+    fondo: row.fondo,
+    layout: normalizeLayout(parseJson(row.layout, DEFAULT_LAYOUT)),
+    version: row.version,
+    status: row.status,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+/** Payload de escritura: convierte los campos compuestos a JSON serializado. */
+function toData(input: CreateFichaInput | UpdateFichaInput): Prisma.FichaUncheckedUpdateInput {
+  const data: Prisma.FichaUncheckedUpdateInput = {};
+
+  if (input.referencia !== undefined) data.referencia = input.referencia;
+  if (input.titular !== undefined) data.titular = input.titular;
+  if (input.subtitulo !== undefined) data.subtitulo = input.subtitulo;
+  if (input.tag !== undefined) data.tag = input.tag;
+  if (input.caracteristicas !== undefined) data.caracteristicas = input.caracteristicas;
+  if (input.destacadoValor !== undefined) data.destacadoValor = input.destacadoValor;
+  if (input.destacadoEtiqueta !== undefined) data.destacadoEtiqueta = input.destacadoEtiqueta;
+  if (input.sello !== undefined) data.sello = input.sello;
+  if (input.especificaciones !== undefined) data.especificaciones = JSON.stringify(input.especificaciones);
+  if (input.iconosUno !== undefined) data.iconosUno = JSON.stringify(input.iconosUno);
+  if (input.iconosDos !== undefined) data.iconosDos = JSON.stringify(input.iconosDos);
+  if (input.productoUrl !== undefined) data.productoUrl = input.productoUrl;
+  if (input.fondo !== undefined) data.fondo = input.fondo;
+  if (input.layout !== undefined) data.layout = JSON.stringify(input.layout);
+  if (input.status !== undefined) data.status = input.status;
+  if (input.createdBy !== undefined) data.createdBy = input.createdBy;
+
+  return data;
+}
+
+export class PrismaFichaRepository implements FichaRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async list(filter: FichaListFilter): Promise<FichaListResult> {
+    const where: Prisma.FichaWhereInput = {
+      deletedAt: null,
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.search
+        ? {
+            OR: [
+              { titular: { contains: filter.search } },
+              { referencia: { contains: filter.search } },
+              { tag: { contains: filter.search } },
+            ],
+          }
+        : {}),
+    };
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.ficha.findMany({
+        where,
+        orderBy: { updatedAt: 'desc' },
+        take: filter.limit,
+        skip: filter.offset,
+      }),
+      this.prisma.ficha.count({ where }),
+    ]);
+
+    return { items: rows.map(toRecord), total };
+  }
+
+  async findById(id: string): Promise<FichaRecord | null> {
+    const row = await this.prisma.ficha.findFirst({ where: { id, deletedAt: null } });
+    return row ? toRecord(row) : null;
+  }
+
+  async findByReferencia(referencia: string): Promise<FichaRecord | null> {
+    const row = await this.prisma.ficha.findFirst({
+      where: { referencia, deletedAt: null },
+    });
+    return row ? toRecord(row) : null;
+  }
+
+  async create(input: CreateFichaInput & { id: string }): Promise<FichaRecord> {
+    const row = await this.prisma.ficha.create({
+      data: {
+        id: input.id || randomUUID(),
+        referencia: input.referencia,
+        titular: input.titular,
+        subtitulo: input.subtitulo ?? null,
+        tag: input.tag ?? null,
+        caracteristicas: input.caracteristicas ?? '',
+        destacadoValor: input.destacadoValor ?? null,
+        destacadoEtiqueta: input.destacadoEtiqueta ?? null,
+        sello: input.sello ?? null,
+        especificaciones: JSON.stringify(input.especificaciones ?? []),
+        iconosUno: JSON.stringify(input.iconosUno ?? []),
+        iconosDos: JSON.stringify(input.iconosDos ?? []),
+        productoUrl: input.productoUrl ?? null,
+        fondo: input.fondo ?? 'acero',
+        layout: JSON.stringify(input.layout ?? DEFAULT_LAYOUT),
+        status: input.status ?? 'borrador',
+        createdBy: input.createdBy ?? null,
+      },
+    });
+    return toRecord(row);
+  }
+
+  async update(
+    id: string,
+    expectedVersion: number,
+    input: UpdateFichaInput,
+  ): Promise<FichaRecord | null> {
+    const result = await this.prisma.ficha.updateMany({
+      where: { id, version: expectedVersion, deletedAt: null },
+      data: { ...toData(input), version: { increment: 1 } },
+    });
+
+    if (result.count === 0) return null;
+    return this.findById(id);
+  }
+
+  async archive(id: string): Promise<boolean> {
+    const result = await this.prisma.ficha.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    return result.count > 0;
+  }
+
+  async count(): Promise<number> {
+    return this.prisma.ficha.count({ where: { deletedAt: null } });
+  }
+}
