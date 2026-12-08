@@ -1,5 +1,5 @@
 ---
-import type { Ficha } from '../../../lib/fichas';
+import { normalizeIcons, type Ficha } from '../../../lib/fichas';
 import { findIcon } from '../../../lib/iconos';
 
 interface Props {
@@ -8,20 +8,39 @@ interface Props {
 }
 
 const { ficha, which } = Astro.props;
-const slugs = which === 'uno' ? ficha.iconosUno : ficha.iconosDos;
-const icons = slugs.map((slug) => findIcon(slug)).filter((icon) => icon !== undefined);
+const refs = normalizeIcons(which === 'uno' ? ficha.iconosUno : ficha.iconosDos);
 const blockId = which === 'uno' ? 'iconosUno' : 'iconosDos';
+
+const items = refs
+  .map((ref) => {
+    const library = ref.slug ? findIcon(ref.slug) : undefined;
+    if (!library && !ref.url) return null;
+    return {
+      key: ref.slug ?? ref.url ?? '',
+      slug: ref.slug,
+      url: ref.url,
+      svg: library?.svg,
+      label: ref.label?.trim() || library?.label || '',
+    };
+  })
+  .filter((item) => item !== null);
 ---
 
-<div class="blk f-iconos" data-block={blockId} data-iconos={which} hidden={icons.length === 0}>
+<div class="blk f-iconos" data-block={blockId} data-iconos={which} hidden={items.length === 0}>
   {
-    icons.map((icon) => (
-      <figure class="f-icono" data-icono={icon.slug}>
-        <span
-          class="f-icono__svg"
-          set:html={`<svg viewBox="0 0 24 24" aria-hidden="true">${icon.svg}</svg>`}
-        />
-        <figcaption class="f-icono__label">{icon.label}</figcaption>
+    items.map((item) => (
+      <figure class="f-icono" data-icono={item.key}>
+        {item.svg ? (
+          <span
+            class="f-icono__svg"
+            set:html={`<svg viewBox="0 0 24 24" aria-hidden="true">${item.svg}</svg>`}
+          />
+        ) : (
+          <img class="f-icono__img" src={item.url} alt="" loading="lazy" decoding="async" />
+        )}
+        <figcaption class="f-icono__label" data-icono-label>
+          {item.label}
+        </figcaption>
       </figure>
     ))
   }

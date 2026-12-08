@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError } from '../domain/errors.js';
 import { DEFAULT_LAYOUT, type FichaRecord } from '../domain/ficha.js';
 import type { AuditLog, CreateFichaInput, FichaListFilter, UpdateFichaInput } from '../domain/ports.js';
 import type { FichaRepository } from '../domain/ports.js';
+import { usersRoutes } from '../http/routes/users.routes.js';
 
 export interface FichaServiceDeps {
   fichas: FichaRepository;

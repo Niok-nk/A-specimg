@@ -1,5 +1,5 @@
 import type { Permission, RoleName } from './rbac.js';
-import type { FichaRecord, FichaLayout } from './ficha.js';
+import type { FichaRecord, FichaLayout, FichaIconInput } from './ficha.js';
 import type { FichaGrupoRecord } from './grupo.js';
 import type { UserRecord } from './user.js';
 
@@ -92,8 +92,8 @@ export interface CreateFichaInput {
   destacadoEtiqueta?: string | null;
   sello?: string | null;
   especificaciones?: { etiqueta: string; valor: string }[];
-  iconosUno?: string[];
-  iconosDos?: string[];
+  iconosUno?: FichaIconInput[];
+  iconosDos?: FichaIconInput[];
   productoUrl?: string | null;
   fondo?: string;
   layout?: FichaLayout;

@@ -1,4 +1,4 @@
-import type { Ficha, FichaBlock, FichaZone } from './fichas';
+import { normalizeIcons, type Ficha, type FichaBlock, type FichaIconInput, type FichaZone } from './fichas';
 
 /**
  * Render en cliente de una ficha sobre la plantilla del DOM.
@@ -89,6 +89,11 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
     bottom: root.querySelector<HTMLElement>('[data-zone="bottom"]'),
   };
 
+  // Los bloques que no estan en el layout se guardan aqui (ocultos) para no
+  // perderlos: si no, al mover nodos quedarian fuera del documento y el
+  // editor no podria volver a insertarlos.
+  const pool = ensureBlockPool(root);
+
   // Guardar referencias antes de vaciar (los nodos se reciclan).
   const blocks = new Map<string, HTMLElement>();
   root.querySelectorAll<HTMLElement>('[data-block]').forEach((element) => {
@@ -118,7 +123,9 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
   });
 
   blocks.forEach((block, id) => {
-    if (!used.has(id)) block.hidden = true;
+    if (used.has(id)) return;
+    block.hidden = true;
+    pool.append(block);
   });
 
   // --- Listas dinamicas --------------------------------------------------
@@ -194,15 +201,59 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
   }
 }
 
-function renderIcons(root: HTMLElement, blockId: 'iconosUno' | 'iconosDos', slugs: string[]): void {
+function ensureBlockPool(root: HTMLElement): HTMLElement {
+  let pool = root.querySelector<HTMLElement>('[data-block-pool]');
+  if (!pool) {
+    pool = document.createElement('div');
+    pool.dataset.blockPool = 'true';
+    pool.hidden = true;
+    root.append(pool);
+  }
+  return pool;
+}
+
+function renderIcons(
+  root: HTMLElement,
+  blockId: 'iconosUno' | 'iconosDos',
+  refs: FichaIconInput[],
+): void {
   const block = root.querySelector<HTMLElement>(`[data-block="${blockId}"]`);
   const library = document.getElementById('icono-template') as HTMLTemplateElement | null;
   if (!block || !library) return;
 
   const figures: Node[] = [];
-  for (const slug of slugs) {
-    const prototype = library.content.querySelector<HTMLElement>(`[data-icono="${slug}"]`);
-    if (prototype) figures.push(prototype.cloneNode(true));
+
+  for (const ref of normalizeIcons(refs)) {
+    if (ref.slug) {
+      const prototype = library.content.querySelector<HTMLElement>(`[data-icono="${ref.slug}"]`);
+      if (!prototype) continue;
+
+      const clone = prototype.cloneNode(true) as HTMLElement;
+      const label = clone.querySelector<HTMLElement>('[data-icono-label]');
+      if (label && ref.label?.trim()) label.textContent = ref.label.trim();
+      figures.push(clone);
+      continue;
+    }
+
+    if (ref.url) {
+      const figure = document.createElement('figure');
+      figure.className = 'f-icono';
+
+      const image = document.createElement('img');
+      image.className = 'f-icono__img';
+      image.src = ref.url;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+
+      const caption = document.createElement('figcaption');
+      caption.className = 'f-icono__label';
+      caption.dataset.iconoLabel = 'true';
+      caption.textContent = ref.label?.trim() ?? '';
+
+      figure.append(image, caption);
+      figures.push(figure);
+    }
   }
 
   block.replaceChildren(...figures);

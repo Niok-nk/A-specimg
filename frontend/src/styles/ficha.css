@@ -49,6 +49,12 @@
   height: 100%;
 }
 
+.f-icono__img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+
 .f-icono__label {
   font-family: var(--font-sans);
   font-size: 13px;

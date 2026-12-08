@@ -22,11 +22,23 @@ const specSchema = z.strictObject({
   valor: z.string().trim().min(1).max(60),
 });
 
-const iconSchema = z
+const iconSlugSchema = z
   .string()
   .trim()
   .max(30)
   .regex(/^[a-z0-9-]+$/, 'Icono invalido.');
+
+/** Icono de biblioteca (slug) o SVG subido (url), ambos con titular opcional. */
+const iconSchema = z.union([
+  iconSlugSchema,
+  z
+    .strictObject({
+      slug: iconSlugSchema.optional(),
+      url: imageUrlSchema.optional(),
+      label: z.string().trim().max(40).optional(),
+    })
+    .refine((value) => Boolean(value.slug || value.url), 'El icono necesita slug o URL.'),
+]);
 
 const nullableText = (max: number) =>
   z
@@ -66,8 +78,8 @@ const contentFields = {
   destacadoEtiqueta: nullableText(40),
   sello: nullableText(140),
   especificaciones: z.array(specSchema).max(6),
-  iconosUno: z.array(iconSchema).max(10),
-  iconosDos: z.array(iconSchema).max(10),
+  iconosUno: z.array(iconSchema).max(12),
+  iconosDos: z.array(iconSchema).max(12),
   productoUrl: imageUrlSchema.nullable(),
   fondo: z.enum(FONDOS),
   layout: layoutSchema,

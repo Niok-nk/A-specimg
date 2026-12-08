@@ -31,6 +31,23 @@ export interface FichaSpec {
   valor: string;
 }
 
+/** Icono: slug de la biblioteca o SVG subido, con titular editable. */
+export interface FichaIconRef {
+  slug?: string;
+  url?: string;
+  label?: string;
+}
+
+/** Compatibilidad con fichas antiguas que guardan solo el slug. */
+export type FichaIconInput = string | FichaIconRef;
+
+export function normalizeIcons(list: FichaIconInput[] | null | undefined): FichaIconRef[] {
+  if (!list) return [];
+  return list
+    .map((item) => (typeof item === 'string' ? { slug: item } : item))
+    .filter((item) => Boolean(item.slug || item.url));
+}
+
 export const GRUPO_COLORS = ['teal', 'navy', 'amber', 'rose', 'violet', 'slate'] as const;
 export type GrupoColor = (typeof GRUPO_COLORS)[number];
 
@@ -79,8 +96,8 @@ export interface Ficha {
   destacadoEtiqueta: string | null;
   sello: string | null;
   especificaciones: FichaSpec[];
-  iconosUno: string[];
-  iconosDos: string[];
+  iconosUno: FichaIconInput[];
+  iconosDos: FichaIconInput[];
   productoUrl: string | null;
   fondo: string;
   layout: FichaLayout;

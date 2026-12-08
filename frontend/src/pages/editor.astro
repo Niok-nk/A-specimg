@@ -1,4 +1,4 @@
----
+﻿---
 import FichaTemplate from '../components/ficha/FichaTemplate.astro';
 import AppShell from '../components/layout/AppShell.astro';
 import Icon from '../components/ui/Icon.astro';
@@ -132,7 +132,7 @@ import Icon from '../components/ui/Icon.astro';
               id="e-producto"
               data-field-input="productoUrl"
               maxlength="2048"
-              placeholder="https://…/producto.png"
+              placeholder="https://⬦/producto.png"
               spellcheck="false"
             />
             <span class="field__hint">Sin imagen se muestra un marco de reserva.</span>
@@ -188,17 +188,48 @@ import Icon from '../components/ui/Icon.astro';
         <header class="card__header">
           <div>
             <h2 class="card__title">Iconos</h2>
-            <p class="card__subtitle">Toca para agregar o quitar; el orden de selección se conserva</p>
+            <p class="card__subtitle">
+              Sube un SVG o elige de la biblioteca; cada icono lleva su titular
+            </p>
           </div>
         </header>
-        <div class="card__body icon-pickers">
-          <div>
-            <p class="field__label">Iconos 1</p>
-            <div class="picker" data-icon-picker="uno"></div>
+        <div class="card__body icon-rows">
+          <div class="icon-row">
+            <div class="icon-row__head">
+              <p class="field__label">Iconos 1</p>
+              <label class="btn btn--secondary btn--sm" for="up-icon-uno">Subir SVG</label>
+              <input
+                class="sr-only"
+                id="up-icon-uno"
+                type="file"
+                accept="image/svg+xml,.svg"
+                data-icon-upload="uno"
+              />
+            </div>
+            <ul class="icon-selected" data-icon-selected="uno" role="list"></ul>
+            <details class="icon-library">
+              <summary>Agregar de la biblioteca</summary>
+              <div class="picker" data-icon-picker="uno"></div>
+            </details>
           </div>
-          <div>
-            <p class="field__label">Iconos 2</p>
-            <div class="picker" data-icon-picker="dos"></div>
+
+          <div class="icon-row">
+            <div class="icon-row__head">
+              <p class="field__label">Iconos 2</p>
+              <label class="btn btn--secondary btn--sm" for="up-icon-dos">Subir SVG</label>
+              <input
+                class="sr-only"
+                id="up-icon-dos"
+                type="file"
+                accept="image/svg+xml,.svg"
+                data-icon-upload="dos"
+              />
+            </div>
+            <ul class="icon-selected" data-icon-selected="dos" role="list"></ul>
+            <details class="icon-library">
+              <summary>Agregar de la biblioteca</summary>
+              <div class="picker" data-icon-picker="dos"></div>
+            </details>
           </div>
         </div>
       </section>
@@ -227,7 +258,7 @@ import Icon from '../components/ui/Icon.astro';
 
   <div class="empty-state" id="loading">
     <span class="spinner spinner--ink"></span>
-    <p>Cargando ficha…</p>
+    <p>Cargando ficha⬦</p>
   </div>
 
   <FichaTemplate />
@@ -432,9 +463,93 @@ import Icon from '../components/ui/Icon.astro';
     accent-color: var(--color-accent);
   }
 
-  .icon-pickers {
+  .icon-rows {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-6);
+  }
+
+  .icon-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .icon-row__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .icon-row__head .field__label {
+    margin-right: auto;
+  }
+
+  .icon-selected {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+  }
+
+  :global(.icon-chip) {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 30px;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  :global(.icon-chip__preview) {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-xs);
+    background: var(--jlc-mist-100);
+    color: var(--color-text);
+  }
+
+  :global(.icon-chip__preview svg),
+  :global(.icon-chip__preview img) {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+  }
+
+  :global(.icon-chip__label) {
+    min-height: 34px;
+    font-size: var(--text-sm);
+  }
+
+  :global(.icon-chip__remove) {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-xs);
+    color: var(--color-text-muted);
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  :global(.icon-chip__remove:hover) {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  .icon-library {
+    font-size: var(--text-xs);
+    color: var(--color-text-soft);
+  }
+
+  .icon-library summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-text-soft);
   }
 
   .picker {
@@ -505,10 +620,10 @@ import Icon from '../components/ui/Icon.astro';
 </style>
 
 <script>
-  import type { Ficha, FichaBlock, FichaGrupo, FichaZone } from '../lib/fichas';
-  import { BLOCK_LABEL, ZONE_LABEL } from '../lib/fichas';
+  import type { Ficha, FichaBlock, FichaGrupo, FichaIconRef, FichaZone } from '../lib/fichas';
+  import { BLOCK_LABEL, ZONE_LABEL, normalizeIcons } from '../lib/fichas';
   import { ApiError, api, errorMessage } from '../lib/api';
-  import { FICHA_ICONS } from '../lib/iconos';
+  import { FICHA_ICONS, findIcon } from '../lib/iconos';
   import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
   import { mountSheetFrames } from '../scripts/sheet-scale';
   import { can, loadSession } from '../lib/session';
@@ -653,7 +768,7 @@ import Icon from '../components/ui/Icon.astro';
       const value = raw === '' && key !== 'caracteristicas' && key !== 'titular' && key !== 'referencia' ? null : raw;
       (ficha as unknown as Record<string, unknown>)[key] = value;
       refresh();
-      if (key === 'fondo') renderIconsPickers();
+      if (key === 'fondo') renderIconRows();
     };
     input.addEventListener('input', handler);
     input.addEventListener('change', handler);
@@ -801,6 +916,47 @@ import Icon from '../components/ui/Icon.astro';
 
   function addBlock(block: FichaBlock): void {
     moveBlock(block, null, 'right');
+    focusBlockField(block);
+  }
+
+  const FIELD_BY_BLOCK: Partial<Record<FichaBlock, string>> = {
+    titular: 'e-titular',
+    referencia: 'e-referencia',
+    tag: 'e-tag',
+    destacado: 'e-destacado-valor',
+    caracteristicas: 'e-caracteristicas',
+    sello: 'e-sello',
+    producto: 'e-producto',
+  };
+
+  /** Lleva al campo que alimenta el bloque recien agregado. */
+  function focusBlockField(block: FichaBlock): void {
+    if (!ficha) return;
+
+    if (block === 'especificaciones') {
+      if (ficha.especificaciones.length === 0) {
+        ficha.especificaciones = [{ etiqueta: '', valor: '' }];
+        renderSpecs();
+        refresh();
+      }
+      document.querySelector<HTMLInputElement>('.spec-row input')?.focus();
+      return;
+    }
+
+    if (block === 'iconosUno' || block === 'iconosDos') {
+      const which = block === 'iconosUno' ? 'uno' : 'dos';
+      document
+        .querySelector<HTMLElement>(`[data-icon-selected="${which}"]`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const id = FIELD_BY_BLOCK[block];
+    if (!id) return;
+
+    const input = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    input?.focus({ preventScroll: true });
   }
 
   function removeBlock(block: FichaBlock): void {
@@ -835,38 +991,144 @@ import Icon from '../components/ui/Icon.astro';
   });
 
   // ----------------------------------------------------------------- Iconos
-  function renderIconsPickers(): void {
+  function iconKey(which: 'uno' | 'dos'): 'iconosUno' | 'iconosDos' {
+    return which === 'uno' ? 'iconosUno' : 'iconosDos';
+  }
+
+  function renderIconRows(): void {
     if (!ficha) return;
 
-    document.querySelectorAll<HTMLElement>('[data-icon-picker]').forEach((picker) => {
-      const which = picker.dataset.iconPicker;
-      const selected = which === 'uno' ? ficha!.iconosUno : ficha!.iconosDos;
+    for (const which of ['uno', 'dos'] as const) {
+      const key = iconKey(which);
+      const refs = normalizeIcons(ficha[key]);
 
-      picker.replaceChildren(
-        ...FICHA_ICONS.map((icon) => {
-          const button = el('button', 'picker__item');
-          button.type = 'button';
-          button.dataset.slug = icon.slug;
-          button.setAttribute('aria-pressed', String(selected.includes(icon.slug)));
-          button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon.svg}</svg><span>${icon.label}</span>`;
-          button.addEventListener('click', () => toggleIcon(which === 'uno' ? 'uno' : 'dos', icon.slug));
-          return button;
-        }),
-      );
+      const list = document.querySelector<HTMLElement>(`[data-icon-selected="${which}"]`);
+      const picker = document.querySelector<HTMLElement>(`[data-icon-picker="${which}"]`);
+
+      if (list) {
+        list.replaceChildren(
+          ...(refs.length === 0
+            ? [el('li', 'field__hint', 'Sin iconos. Sube un SVG o elige de la biblioteca.')]
+            : refs.map((ref, index) => buildIconChip(which, ref, index))),
+        );
+      }
+
+      if (picker) {
+        picker.replaceChildren(
+          ...FICHA_ICONS.map((icon) => {
+            const active = refs.some((ref) => ref.slug === icon.slug);
+            const button = el('button', 'picker__item');
+            button.type = 'button';
+            button.dataset.slug = icon.slug;
+            button.setAttribute('aria-pressed', String(active));
+            button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon.svg}</svg><span>${icon.label}</span>`;
+            button.addEventListener('click', () => toggleIcon(which, icon.slug));
+            return button;
+          }),
+        );
+      }
+    }
+  }
+
+  function buildIconChip(which: 'uno' | 'dos', ref: FichaIconRef, index: number): HTMLLIElement {
+    const item = el('li', 'icon-chip');
+
+    const preview = el('span', 'icon-chip__preview');
+    const library = ref.slug ? findIcon(ref.slug) : undefined;
+    if (library) {
+      preview.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${library.svg}</svg>`;
+    } else if (ref.url) {
+      preview.innerHTML = `<img src="${ref.url}" alt="" />`;
+    }
+
+    const label = el('input', 'input icon-chip__label');
+    label.value = ref.label ?? library?.label ?? '';
+    label.placeholder = 'Titular del icono';
+    label.maxLength = 40;
+    label.setAttribute('aria-label', `Titular del icono ${index + 1}`);
+    label.addEventListener('input', () => {
+      if (!ficha) return;
+      const key = iconKey(which);
+      const refs = normalizeIcons(ficha[key]);
+      if (!refs[index]) return;
+      refs[index] = { ...refs[index], label: label.value };
+      ficha[key] = [...refs];
+      refresh();
     });
+
+    const remove = el('button', 'icon-chip__remove', '×');
+    remove.type = 'button';
+    remove.title = 'Quitar icono';
+    remove.setAttribute('aria-label', `Quitar icono ${index + 1}`);
+    remove.addEventListener('click', () => removeIcon(which, index));
+
+    item.append(preview, label, remove);
+    return item;
   }
 
   function toggleIcon(which: 'uno' | 'dos', slug: string): void {
     if (!ficha) return;
-    const key = which === 'uno' ? 'iconosUno' : 'iconosDos';
-    const current = ficha[key];
-    ficha[key] = current.includes(slug)
-      ? current.filter((item) => item !== slug)
-      : [...current, slug];
+    const key = iconKey(which);
+    const refs = normalizeIcons(ficha[key]);
+    const exists = refs.some((ref) => ref.slug === slug);
 
-    renderIconsPickers();
+    ficha[key] = exists ? refs.filter((ref) => ref.slug !== slug) : [...refs, { slug }];
+    if (!exists) placeIconBlock(key === 'iconosUno' ? 'iconosUno' : 'iconosDos');
+    renderIconRows();
     refresh();
   }
+
+  /** Si el bloque de iconos no esta en el layout, lo coloca para que se vea. */
+  function placeIconBlock(block: 'iconosUno' | 'iconosDos'): void {
+    if (!ficha) return;
+    const zones = ['left', 'right', 'bottom'] as const;
+    if (zones.some((zone) => ficha!.layout[zone].includes(block))) return;
+
+    const sibling = block === 'iconosUno' ? 'iconosDos' : 'iconosUno';
+    const target = zones.find((zone) => ficha!.layout[zone].includes(sibling)) ?? 'right';
+
+    ficha.layout = { ...ficha.layout, [target]: [...ficha.layout[target], block] };
+    renderComposition();
+  }
+
+  function removeIcon(which: 'uno' | 'dos', index: number): void {
+    if (!ficha) return;
+    const key = iconKey(which);
+    ficha[key] = normalizeIcons(ficha[key]).filter((_, position) => position !== index);
+    renderIconRows();
+    refresh();
+  }
+
+  document.querySelectorAll<HTMLInputElement>('[data-icon-upload]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      const which = input.dataset.iconUpload as 'uno' | 'dos' | undefined;
+      if (!file || !which || !ficha) return;
+
+      clearAlerts();
+      input.disabled = true;
+
+      try {
+        const { url } = await api.uploadMedia(file);
+        const key = iconKey(which);
+        const fallback = file.name
+          .replace(/\.svg$/i, '')
+          .replace(/[-_]+/g, ' ')
+          .trim()
+          .slice(0, 40);
+
+        ficha[key] = [...normalizeIcons(ficha[key]), { url, label: fallback }];
+        placeIconBlock(key === 'iconosUno' ? 'iconosUno' : 'iconosDos');
+        renderIconRows();
+        refresh();
+      } catch (error) {
+        showError(errorMessage(error));
+      } finally {
+        input.disabled = false;
+        input.value = '';
+      }
+    });
+  });
 
   // -------------------------------------------------------- Especificaciones
   function renderSpecs(): void {
@@ -970,7 +1232,7 @@ import Icon from '../components/ui/Icon.astro';
       dirty = false;
       fillForm();
       renderComposition();
-      renderIconsPickers();
+      renderIconRows();
       renderSpecs();
       refresh();
       dirty = false;
@@ -1036,7 +1298,7 @@ import Icon from '../components/ui/Icon.astro';
 
       fillForm();
       renderComposition();
-      renderIconsPickers();
+      renderIconRows();
       renderSpecs();
 
       const heading = document.querySelector<HTMLElement>('.topbar__title');

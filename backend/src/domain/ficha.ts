@@ -39,6 +39,19 @@ export interface FichaSpec {
   valor: string;
 }
 
+/**
+ * Icono de ficha: o referencia a la biblioteca (`slug`) o un SVG subido
+ * (`url`), con un titular editable. Se guarda como JSON en la base.
+ */
+export interface FichaIconRef {
+  slug?: string;
+  url?: string;
+  label?: string;
+}
+
+/** Compatibilidad: las fichas viejas guardan solo el slug como string. */
+export type FichaIconInput = string | FichaIconRef;
+
 export interface FichaContent {
   referencia: string;
   /** Codigo unico de producto (opcional, distinto de la referencia). */
@@ -51,8 +64,8 @@ export interface FichaContent {
   destacadoEtiqueta: string | null;
   sello: string | null;
   especificaciones: FichaSpec[];
-  iconosUno: string[];
-  iconosDos: string[];
+  iconosUno: FichaIconInput[];
+  iconosDos: FichaIconInput[];
   productoUrl: string | null;
   fondo: string;
 }
