@@ -102,6 +102,8 @@ cookie es first-party igual que en producción.
 | `POST /api/fichas` | `editar_ficha` | Alta (referencia única) |
 | `PATCH /api/fichas/:id` | `editar_ficha` | Actualización con versión optimista (`version`) |
 | `DELETE /api/fichas/:id` | `eliminar_ficha` | Archivo lógico (soft delete) |
+| `POST /api/media` | `gestionar_assets` | Sube un SVG (encabezado/pie) o WebP (fondo) |
+| `GET /api/media/:file` | Público | Sirve el archivo con caché inmutable |
 
 Errores con formato estable: `{ "error": { "code", "message", "details"? } }`
 · `401` sin sesión · `403` sin permiso · `409` conflicto · `422` validación.
@@ -132,6 +134,27 @@ tres zonas de bloques: `left`, `right` y `bottom`.
 Los 5 ejemplos del seed (`AIR FRYER`, `TELEVISOR`, `PARLANTE`, `VITRINA`,
 `NEVERA`) reproducen la composición de `referencias/`. El seed **no sobrescribe**
 fichas existentes.
+
+### Presentación (encabezado, pie y fondo)
+
+Cada ficha puede reemplazar la decoración por defecto desde la sección
+**Presentación** del editor:
+
+| Campo | Formato | Medida sugerida | Efecto |
+|---|---|---|---|
+| `headerUrl` | SVG | 1080 × 250 px | Reemplaza la banda navy y la marca JLC |
+| `footerUrl` | SVG | 1080 × 220 px | Reemplaza la banda inferior y el CTA |
+| `fondoUrl` | WebP | 1080 × 1350 px | Fondo a sangre (oculta piso y grano) |
+
+- Los archivos se suben a `POST /api/media` (multipart) y se guardan por hash
+  SHA-256 en `MEDIA_DIR` (`backend/uploads` por defecto).
+- **Validación**: SVG de hasta 1.5 MB sin `<script>`, `<foreignObject>`,
+  eventos `on*`, `javascript:` ni referencias externas; WebP de hasta 6 MB con
+  verificación de *magic bytes*.
+- Se sirven en `/api/media/<sha>.<ext>` con `Cache-Control: immutable`; los SVG
+  se envían como `image/svg+xml` con CSP `default-src 'none'` (nunca se ejecutan).
+- En Render el disco es efímero: para producción hay que usar un volumen
+  persistente o mover los archivos a S3/Drive.
 
 ---
 
@@ -165,7 +188,10 @@ correr `pnpm db:seed` sincroniza la matriz. `admin` es el único rol protegido.
   rol aplica en la siguiente petición).
 - Bloqueo temporal de cuenta tras 5 intentos fallidos + rate limit de login.
 - **CSRF**: `SameSite=Lax` + validación de `Origin` en métodos que mutan estado.
-- Validación de entrada con **zod estricto** (anti mass-assignment).
+- Bloquea manipulación de campos con zod estricto (sin `default` en updates
+  parciales, para no resetear lo no enviado).
+- Subidas restringidas: SVG/WebP por *magic bytes*, límite de tamaño, SVG
+  saneado (sin scripts ni referencias externas) y servido con CSP restrictiva.
 - Nunca se devuelve `passwordHash`; el hash no sale de la base.
 - Desactivar un usuario o cambiarle la clave **borra sus sesiones**.
 - Auditoría de `login`, `login_failed`, `logout`, `user_create`, `user_update`.
