@@ -27,7 +27,7 @@ alineado a las fichas de referencia (`referencias/`).
 ```text
 /
 ├─ frontend/                 # Astro
-│  ├─ src/components/        # ui/ (Icon), layout/ (AppShell), brand/ (Logo)
+│  ├─ src/components/        # ui/ (Icon), layout/ (AppShell), brand/ (LogoJlyrb)
 │  ├─ src/layouts/           # BaseLayout (documento HTML + fuentes + estilos)
 │  ├─ src/lib/               # api.ts (cliente tipado), session.ts, nav.ts
 │  ├─ src/pages/             # login, panel, usuarios, 404

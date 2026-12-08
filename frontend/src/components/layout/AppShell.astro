@@ -1,5 +1,5 @@
 ---
-import Logo from '../brand/Logo.astro';
+import LogoJlyrb from '../brand/LogoJlyrb.astro';
 import Icon from '../ui/Icon.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { NAV } from '../../lib/nav';
@@ -20,7 +20,7 @@ const { title, subtitle, active } = Astro.props;
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar__brand">
-      <Logo href="/" variant="light" />
+      <LogoJlyrb href="/" variant="light" height={48} />
     </div>
 
     <nav class="nav" aria-label="Navegación principal">
