@@ -38,8 +38,11 @@ import Icon from '../components/ui/Icon.astro';
             <select class="select" id="e-grupo">
               <option value="">Sin grupo</option>
             </select>
+            <a id="grupo-link" class="btn btn--secondary btn--sm grupo-link" href="/fichas">
+              Editar presentación del grupo
+            </a>
             <span class="field__hint">
-              <a id="grupo-link" href="/fichas">Editar la presentación del grupo en la biblioteca</a>
+              El encabezado, el pie y el fondo se definen en el grupo y aplican a todas sus fichas.
             </span>
           </div>
         </div>
@@ -288,6 +291,10 @@ import Icon from '../components/ui/Icon.astro';
 
   .field--full {
     grid-column: 1 / -1;
+  }
+
+  .grupo-link {
+    align-self: flex-start;
   }
 
   .zones {
@@ -611,6 +618,9 @@ import Icon from '../components/ui/Icon.astro';
       link.href = ficha.grupoId
         ? `/fichas?grupo=${encodeURIComponent(ficha.grupoId)}`
         : '/fichas';
+      link.textContent = ficha.grupoId
+        ? 'Editar presentación del grupo'
+        : 'Asignar un grupo en la biblioteca';
     }
   }
 

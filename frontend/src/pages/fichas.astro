@@ -333,7 +333,7 @@ import Icon from '../components/ui/Icon.astro';
     align-items: center;
     gap: 2px;
     margin-left: auto;
-    opacity: 0.55;
+    opacity: 1;
     transition: opacity var(--transition);
   }
 
@@ -366,6 +366,20 @@ import Icon from '../components/ui/Icon.astro';
   :global(.group__btn[disabled]) {
     opacity: 0.3;
     pointer-events: none;
+  }
+
+  :global(.group__btn--presentation) {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text-soft);
+  }
+
+  :global(.group__btn--presentation:hover) {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    color: var(--jlc-teal-700);
   }
 
   :global(.group__grid) {
@@ -734,7 +748,7 @@ import Icon from '../components/ui/Icon.astro';
     if (grupo && canEdit) {
       const actions = el('div', 'group__actions');
 
-      const presentation = el('button', 'group__btn', 'Presentación');
+      const presentation = el('button', 'group__btn group__btn--presentation', 'Presentación');
       presentation.type = 'button';
       presentation.dataset.groupAction = 'presentation';
       presentation.dataset.groupId = grupo.id;
