@@ -197,6 +197,17 @@ import Icon from '../components/ui/Icon.astro';
           <div class="icon-row">
             <div class="icon-row__head">
               <p class="field__label">Iconos 1</p>
+              <label class="icon-row__cols">
+                <span>Columnas</span>
+                <select class="select select--mini" data-icon-cols="uno">
+                  <option value="">Auto</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                </select>
+              </label>
               <label class="btn btn--secondary btn--sm" for="up-icon-uno">Subir SVG</label>
               <input
                 class="sr-only"
@@ -216,6 +227,17 @@ import Icon from '../components/ui/Icon.astro';
           <div class="icon-row">
             <div class="icon-row__head">
               <p class="field__label">Iconos 2</p>
+              <label class="icon-row__cols">
+                <span>Columnas</span>
+                <select class="select select--mini" data-icon-cols="dos">
+                  <option value="">Auto</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                </select>
+              </label>
               <label class="btn btn--secondary btn--sm" for="up-icon-dos">Subir SVG</label>
               <input
                 class="sr-only"
@@ -482,6 +504,24 @@ import Icon from '../components/ui/Icon.astro';
 
   .icon-row__head .field__label {
     margin-right: auto;
+  }
+
+  .icon-row__cols {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-soft);
+    white-space: nowrap;
+  }
+
+  .select--mini {
+    width: 82px;
+    min-height: 32px;
+    padding-left: var(--space-2);
+    padding-right: 24px;
+    font-size: var(--text-xs);
+    background-position: right 8px center;
   }
 
   .icon-selected {
@@ -1001,9 +1041,13 @@ import Icon from '../components/ui/Icon.astro';
     for (const which of ['uno', 'dos'] as const) {
       const key = iconKey(which);
       const refs = normalizeIcons(ficha[key]);
+      const cols = which === 'uno' ? ficha.iconosUnoCols : ficha.iconosDosCols;
 
       const list = document.querySelector<HTMLElement>(`[data-icon-selected="${which}"]`);
       const picker = document.querySelector<HTMLElement>(`[data-icon-picker="${which}"]`);
+      const colsSelect = document.querySelector<HTMLSelectElement>(`[data-icon-cols="${which}"]`);
+
+      if (colsSelect) colsSelect.value = cols ? String(cols) : '';
 
       if (list) {
         list.replaceChildren(
@@ -1130,6 +1174,16 @@ import Icon from '../components/ui/Icon.astro';
     });
   });
 
+  document.querySelectorAll<HTMLSelectElement>('[data-icon-cols]').forEach((select) => {
+    select.addEventListener('change', () => {
+      if (!ficha) return;
+      const value = select.value ? Number(select.value) : null;
+      if (select.dataset.iconCols === 'uno') ficha.iconosUnoCols = value;
+      else ficha.iconosDosCols = value;
+      refresh();
+    });
+  });
+
   // -------------------------------------------------------- Especificaciones
   function renderSpecs(): void {
     if (!ficha) return;
@@ -1212,6 +1266,8 @@ import Icon from '../components/ui/Icon.astro';
       especificaciones: source.especificaciones,
       iconosUno: source.iconosUno,
       iconosDos: source.iconosDos,
+      iconosUnoCols: source.iconosUnoCols,
+      iconosDosCols: source.iconosDosCols,
       productoUrl: source.productoUrl,
       fondo: source.fondo,
       layout: source.layout,

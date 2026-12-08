@@ -66,6 +66,9 @@ export interface FichaContent {
   especificaciones: FichaSpec[];
   iconosUno: FichaIconInput[];
   iconosDos: FichaIconInput[];
+  /** Columnas de la grilla de iconos; null = flujo automatico. */
+  iconosUnoCols: number | null;
+  iconosDosCols: number | null;
   productoUrl: string | null;
   fondo: string;
 }

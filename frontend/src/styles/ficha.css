@@ -27,6 +27,17 @@
   gap: 26px 30px;
 }
 
+/* Con columnas fijas se usa una grilla (cada icono en su celda). */
+.f-iconos[data-cols] {
+  display: grid;
+  grid-template-columns: repeat(var(--iconos-cols, 4), minmax(0, 1fr));
+  justify-items: center;
+}
+
+.f-iconos[data-cols] .f-icono {
+  width: 100%;
+}
+
 .f-icono {
   display: flex;
   flex-direction: column;

@@ -94,6 +94,8 @@ export interface CreateFichaInput {
   especificaciones?: { etiqueta: string; valor: string }[];
   iconosUno?: FichaIconInput[];
   iconosDos?: FichaIconInput[];
+  iconosUnoCols?: number | null;
+  iconosDosCols?: number | null;
   productoUrl?: string | null;
   fondo?: string;
   layout?: FichaLayout;

@@ -80,6 +80,8 @@ const contentFields = {
   especificaciones: z.array(specSchema).max(6),
   iconosUno: z.array(iconSchema).max(12),
   iconosDos: z.array(iconSchema).max(12),
+  iconosUnoCols: z.number().int().min(1).max(8).nullable(),
+  iconosDosCols: z.number().int().min(1).max(8).nullable(),
   productoUrl: imageUrlSchema.nullable(),
   fondo: z.enum(FONDOS),
   layout: layoutSchema,

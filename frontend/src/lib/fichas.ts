@@ -98,6 +98,9 @@ export interface Ficha {
   especificaciones: FichaSpec[];
   iconosUno: FichaIconInput[];
   iconosDos: FichaIconInput[];
+  /** Columnas de la grilla de iconos; null = flujo automatico. */
+  iconosUnoCols: number | null;
+  iconosDosCols: number | null;
   productoUrl: string | null;
   fondo: string;
   layout: FichaLayout;
@@ -155,6 +158,8 @@ export function emptyFicha(referencia: string, titular: string): Omit<Ficha, 'id
     especificaciones: [],
     iconosUno: [],
     iconosDos: [],
+    iconosUnoCols: null,
+    iconosDosCols: null,
     productoUrl: null,
     fondo: 'acero',
     layout: DEFAULT_LAYOUT,

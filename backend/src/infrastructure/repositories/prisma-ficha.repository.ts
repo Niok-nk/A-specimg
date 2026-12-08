@@ -49,6 +49,8 @@ function toRecord(row: Prisma.FichaGetPayload<{ include: typeof withGrupo }>): F
     especificaciones: parseJson(row.especificaciones, []),
     iconosUno: parseJson(row.iconosUno, []),
     iconosDos: parseJson(row.iconosDos, []),
+    iconosUnoCols: row.iconosUnoCols,
+    iconosDosCols: row.iconosDosCols,
     productoUrl: row.productoUrl,
     fondo: row.fondo,
     layout: normalizeLayout(parseJson(row.layout, DEFAULT_LAYOUT)),
@@ -77,6 +79,8 @@ function toData(input: CreateFichaInput | UpdateFichaInput): Prisma.FichaUncheck
   if (input.especificaciones !== undefined) data.especificaciones = JSON.stringify(input.especificaciones);
   if (input.iconosUno !== undefined) data.iconosUno = JSON.stringify(input.iconosUno);
   if (input.iconosDos !== undefined) data.iconosDos = JSON.stringify(input.iconosDos);
+  if (input.iconosUnoCols !== undefined) data.iconosUnoCols = input.iconosUnoCols;
+  if (input.iconosDosCols !== undefined) data.iconosDosCols = input.iconosDosCols;
   if (input.productoUrl !== undefined) data.productoUrl = input.productoUrl;
   if (input.grupoId !== undefined) data.grupoId = input.grupoId;
   if (input.fondo !== undefined) data.fondo = input.fondo;
@@ -151,6 +155,8 @@ export class PrismaFichaRepository implements FichaRepository {
         especificaciones: JSON.stringify(input.especificaciones ?? []),
         iconosUno: JSON.stringify(input.iconosUno ?? []),
         iconosDos: JSON.stringify(input.iconosDos ?? []),
+        iconosUnoCols: input.iconosUnoCols ?? null,
+        iconosDosCols: input.iconosDosCols ?? null,
         productoUrl: input.productoUrl ?? null,
         fondo: input.fondo ?? 'acero',
         layout: JSON.stringify(input.layout ?? DEFAULT_LAYOUT),

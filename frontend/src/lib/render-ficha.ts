@@ -129,8 +129,8 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
   });
 
   // --- Listas dinamicas --------------------------------------------------
-  renderIcons(root, 'iconosUno', ficha.iconosUno);
-  renderIcons(root, 'iconosDos', ficha.iconosDos);
+  renderIcons(root, 'iconosUno', ficha.iconosUno, ficha.iconosUnoCols);
+  renderIcons(root, 'iconosDos', ficha.iconosDos, ficha.iconosDosCols);
   renderSpecs(root, ficha);
 
   // --- Producto ----------------------------------------------------------
@@ -216,10 +216,19 @@ function renderIcons(
   root: HTMLElement,
   blockId: 'iconosUno' | 'iconosDos',
   refs: FichaIconInput[],
+  cols: number | null,
 ): void {
   const block = root.querySelector<HTMLElement>(`[data-block="${blockId}"]`);
   const library = document.getElementById('icono-template') as HTMLTemplateElement | null;
   if (!block || !library) return;
+
+  if (cols) {
+    block.dataset.cols = String(cols);
+    block.style.setProperty('--iconos-cols', String(cols));
+  } else {
+    delete block.dataset.cols;
+    block.style.removeProperty('--iconos-cols');
+  }
 
   const figures: Node[] = [];
 

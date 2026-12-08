@@ -10,6 +10,7 @@ interface Props {
 const { ficha, which } = Astro.props;
 const refs = normalizeIcons(which === 'uno' ? ficha.iconosUno : ficha.iconosDos);
 const blockId = which === 'uno' ? 'iconosUno' : 'iconosDos';
+const cols = which === 'uno' ? ficha.iconosUnoCols : ficha.iconosDosCols;
 
 const items = refs
   .map((ref) => {
@@ -26,7 +27,14 @@ const items = refs
   .filter((item) => item !== null);
 ---
 
-<div class="blk f-iconos" data-block={blockId} data-iconos={which} hidden={items.length === 0}>
+<div
+  class="blk f-iconos"
+  data-block={blockId}
+  data-iconos={which}
+  data-cols={cols ? String(cols) : undefined}
+  style={cols ? `--iconos-cols:${cols}` : undefined}
+  hidden={items.length === 0}
+>
   {
     items.map((item) => (
       <figure class="f-icono" data-icono={item.key}>
