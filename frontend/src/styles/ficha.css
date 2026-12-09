@@ -25,6 +25,9 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 26px 30px;
+  /* Ocupa el ancho de su columna: asi las celdas del grid y el texto
+     escalan con el contenedor, no con el contenido. */
+  width: 100%;
 }
 
 /* Con columnas fijas se usa una grilla (cada icono en su celda). */
@@ -45,13 +48,15 @@
   gap: 8px;
   width: 100px;
   margin: 0;
+  /* Permite que el texto y el icono se ajusten al ancho de su celda. */
+  container-type: inline-size;
 }
 
 .f-icono__svg {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: clamp(24px, 52cqw, 58px);
+  height: clamp(24px, 52cqw, 58px);
   color: #14202a;
 }
 
@@ -61,20 +66,23 @@
 }
 
 .f-icono__img {
-  width: 54px;
-  height: 54px;
+  width: clamp(24px, 52cqw, 58px);
+  height: clamp(24px, 52cqw, 58px);
   object-fit: contain;
 }
 
 .f-icono__label {
   font-family: var(--font-sans);
-  font-size: 13px;
+  /* Se escala con el ancho de la celda: menos columnas = texto mas grande. */
+  font-size: clamp(8px, 13cqw, 16px);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.12;
   letter-spacing: 0.02em;
   text-align: center;
   text-transform: uppercase;
   color: #16202a;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .f-spec {
