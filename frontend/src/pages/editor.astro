@@ -1,4 +1,4 @@
-﻿---
+---
 import FichaTemplate from '../components/ficha/FichaTemplate.astro';
 import AppShell from '../components/layout/AppShell.astro';
 import Icon from '../components/ui/Icon.astro';
@@ -183,11 +183,6 @@ import Icon from '../components/ui/Icon.astro';
               <h3 class="zone__title">Franja inferior</h3>
               <ul class="zone__list" data-zone="bottom" role="list"></ul>
             </div>
-          </div>
-
-          <div class="palette">
-            <h3 class="zone__title">Bloques sin usar</h3>
-            <div class="palette__list" id="palette"></div>
           </div>
 
           <div class="field ratio">
@@ -501,17 +496,6 @@ import Icon from '../components/ui/Icon.astro';
   :global(.chip__btn[disabled]) {
     opacity: 0.3;
     cursor: not-allowed;
-  }
-
-  .palette {
-    margin-top: var(--space-5);
-  }
-
-  .palette__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
   }
 
   .ratio {
@@ -938,29 +922,34 @@ import Icon from '../components/ui/Icon.astro';
       list.replaceChildren(...children);
       list.hidden = false;
     });
+  }
 
-    const used = new Set<FichaBlock>([
+  /**
+   * Todos los bloques viven en el layout desde el inicio; los vacios no se
+   * pintan (applyFicha los oculta) y aparecen en cuanto tienen contenido.
+   */
+  function ensureAllBlocks(): void {
+    if (!ficha) return;
+
+    const present = new Set<FichaBlock>([
       ...ficha.layout.left,
       ...ficha.layout.right,
       ...ficha.layout.bottom,
     ]);
 
-    const palette = document.getElementById('palette');
-    if (palette) {
-      const missing = (Object.keys(BLOCK_LABEL) as FichaBlock[]).filter((block) => !used.has(block));
-      palette.replaceChildren(
-        ...missing.map((block) => {
-          const button = el('button', 'btn btn--secondary btn--sm', `+ ${BLOCK_LABEL[block]}`);
-          button.type = 'button';
-          button.addEventListener('click', () => addBlock(block));
-          return button;
-        }),
-      );
+    const order: FichaBlock[] = [
+      'tag',
+      'sello',
+      'destacado',
+      'especificaciones',
+      'iconosUno',
+      'iconosDos',
+    ];
 
-      if (missing.length === 0) {
-        palette.append(el('p', 'field__hint', 'Todos los bloques están en uso.'));
-      }
-    }
+    const missing = order.filter((block) => !present.has(block));
+    if (missing.length === 0) return;
+
+    ficha.layout = { ...ficha.layout, right: [...ficha.layout.right, ...missing] };
   }
 
   function buildChip(block: FichaBlock, zone: FichaZone): HTMLLIElement {
@@ -988,14 +977,6 @@ import Icon from '../components/ui/Icon.astro';
       button.addEventListener('click', () => moveBlock(block, zone, target));
       actions.append(button);
     }
-
-    const remove = el('button', 'chip__btn', '×');
-    remove.type = 'button';
-    remove.dataset.remove = 'true';
-    remove.title = 'Quitar de la ficha';
-    remove.setAttribute('aria-label', `Quitar ${BLOCK_LABEL[block]}`);
-    remove.addEventListener('click', () => removeBlock(block));
-    actions.append(remove);
 
     item.append(handle, label, actions);
 
@@ -1046,58 +1027,6 @@ import Icon from '../components/ui/Icon.astro';
     else list.push(block);
 
     ficha.layout = { ...ficha.layout, [to]: list };
-    renderComposition();
-    refresh();
-  }
-
-  function addBlock(block: FichaBlock): void {
-    moveBlock(block, null, 'right');
-    focusBlockField(block);
-  }
-
-  const FIELD_BY_BLOCK: Partial<Record<FichaBlock, string>> = {
-    titular: 'e-titular',
-    referencia: 'e-referencia',
-    tag: 'e-tag',
-    destacado: 'e-destacado-valor',
-    caracteristicas: 'e-caracteristicas',
-    sello: 'e-sello',
-    producto: 'e-producto',
-  };
-
-  /** Lleva al campo que alimenta el bloque recien agregado. */
-  function focusBlockField(block: FichaBlock): void {
-    if (!ficha) return;
-
-    if (block === 'especificaciones') {
-      if (ficha.especificaciones.length === 0) {
-        ficha.especificaciones = [{ etiqueta: '', valor: '' }];
-        renderSpecs();
-        refresh();
-      }
-      document.querySelector<HTMLInputElement>('.spec-row input')?.focus();
-      return;
-    }
-
-    if (block === 'iconosUno' || block === 'iconosDos') {
-      const which = block === 'iconosUno' ? 'uno' : 'dos';
-      document
-        .querySelector<HTMLElement>(`[data-icon-selected="${which}"]`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-
-    const id = FIELD_BY_BLOCK[block];
-    if (!id) return;
-
-    const input = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
-    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    input?.focus({ preventScroll: true });
-  }
-
-  function removeBlock(block: FichaBlock): void {
-    if (!ficha) return;
-    removeFromLayout(block);
     renderComposition();
     refresh();
   }
@@ -1438,6 +1367,7 @@ import Icon from '../components/ui/Icon.astro';
     try {
       const { ficha: loaded } = await api.getFicha(fichaId);
       ficha = loaded;
+      ensureAllBlocks();
       await loadGrupos();
 
       const frame = document.querySelector<HTMLElement>('[data-sheet-frame]');
