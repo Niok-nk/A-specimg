@@ -134,8 +134,8 @@ tres zonas de bloques: `left`, `right` y `bottom`.
   previa en vivo).
 - **Versión optimista**: cada `PATCH` envía `version`; si otra persona guardó
   antes, responde `409 version_conflict`.
-- **Imágenes**: `productoUrl` acepta http(s) o data URL. Sin imagen se dibuja
-  un marco de reserva.
+- **Imágenes**: `productoUrl` acepta PNG/JPG subidos desde el editor (botón
+  *Subir PNG*) o una URL http(s)/data. Sin imagen se dibuja un marco de reserva.
 
 Los 5 ejemplos del seed (`AIR FRYER`, `TELEVISOR`, `PARLANTE`, `VITRINA`,
 `NEVERA`) reproducen la composición de `referencias/`. El seed **no sobrescribe**
@@ -164,7 +164,8 @@ fichas. Se edita desde la biblioteca (`/fichas` → grupo → *Presentación*).
 - Los archivos se suben a `POST /api/media` y se guardan por hash SHA-256 en
   `MEDIA_DIR`; se sirven en `/api/media/<sha>.<ext>` con caché inmutable.
 - **Validación**: SVG de hasta 1.5 MB sin `<script>`, `foreignObject`, eventos
-  `on*` ni referencias externas; WebP de hasta 6 MB con *magic bytes*.
+  `on*` ni referencias externas; WebP/PNG/JPG de hasta 6 MB con *magic bytes*
+  (también para la imagen de producto).
 - En Render el disco es efímero: para producción usa un volumen persistente o
   mueve los archivos a S3/Drive.
 

@@ -79,7 +79,7 @@ opcion de mover y organizar la informacion drag and drop de la ficha
 
 --- 
 - Adapta este login a este sistema. hay contraseñas que no debes usar por ejemplo no uses md5. 
-- Los roles solo crea Admin, creador y visitante 
+- Los roles solo crea Admin, cliente y aditor
 - No tomes en cuenta toolset
 
 proyecto C:\Users\DESARROLLO WEB\Documents\NICOLAS\2026\JLyRB\plataforma-central-marketplace\nodeCentralMarket

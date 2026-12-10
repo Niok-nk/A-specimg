@@ -8,9 +8,16 @@ import type { Authorizer } from '../../domain/authorizer.js';
 import { NotFoundError, ValidationError } from '../../domain/errors.js';
 import { requirePermission } from '../middleware/require-permission.js';
 
-const FILE_NAME = /^[a-f0-9]{64}\.(svg|webp)$/;
+const FILE_NAME = /^[a-f0-9]{64}\.(svg|webp|png|jpg)$/;
 const SVG_MAX_BYTES = 1.5 * 1024 * 1024;
-const WEBP_MAX_BYTES = 6 * 1024 * 1024;
+const IMAGE_MAX_BYTES = 6 * 1024 * 1024;
+
+const CONTENT_TYPES: Record<string, string> = {
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+};
 
 /** El SVG se sirve como imagen (nunca inline) y sin scripts. */
 const UNSAFE_SVG = [
@@ -23,6 +30,8 @@ const UNSAFE_SVG = [
   /<embed[\s>]/i,
   /<object[\s>]/i,
 ];
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 export interface MediaOptions {
   dir: string;
@@ -42,9 +51,14 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
         const name = upload.filename.toLowerCase();
         const isSvg = upload.mimetype === 'image/svg+xml' || name.endsWith('.svg');
         const isWebp = upload.mimetype === 'image/webp' || name.endsWith('.webp');
+        const isPng = upload.mimetype === 'image/png' || name.endsWith('.png');
+        const isJpeg =
+          upload.mimetype === 'image/jpeg' ||
+          name.endsWith('.jpg') ||
+          name.endsWith('.jpeg');
 
-        if (!isSvg && !isWebp) {
-          throw new ValidationError('Solo se aceptan SVG (encabezado/pie) o WebP (fondo).');
+        if (!isSvg && !isWebp && !isPng && !isJpeg) {
+          throw new ValidationError('Solo se aceptan SVG, WebP, PNG o JPG.');
         }
 
         if (isSvg) {
@@ -58,12 +72,11 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
           if (UNSAFE_SVG.some((pattern) => pattern.test(text))) {
             throw new ValidationError('El SVG contiene scripts o referencias externas.');
           }
+        } else if (buffer.byteLength > options.maxBytes || buffer.byteLength > IMAGE_MAX_BYTES) {
+          throw new ValidationError('La imagen supera el tamano maximo permitido.');
         }
 
         if (isWebp) {
-          if (buffer.byteLength > WEBP_MAX_BYTES) {
-            throw new ValidationError('El WebP supera 6 MB.');
-          }
           const riff = buffer.subarray(0, 4).toString('ascii');
           const webp = buffer.subarray(8, 12).toString('ascii');
           if (riff !== 'RIFF' || webp !== 'WEBP') {
@@ -71,7 +84,15 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
           }
         }
 
-        const ext = isSvg ? '.svg' : '.webp';
+        if (isPng && !buffer.subarray(0, 8).equals(PNG_SIGNATURE)) {
+          throw new ValidationError('El archivo no es un PNG valido.');
+        }
+
+        if (isJpeg && !(buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)) {
+          throw new ValidationError('El archivo no es un JPG valido.');
+        }
+
+        const ext = isSvg ? '.svg' : isWebp ? '.webp' : isPng ? '.png' : '.jpg';
         const file = `${createHash('sha256').update(buffer).digest('hex')}${ext}`;
 
         await mkdir(options.dir, { recursive: true });
@@ -79,7 +100,7 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
 
         return reply.code(201).send({
           url: `/api/media/${file}`,
-          kind: isSvg ? 'svg' : 'webp',
+          kind: isSvg ? 'svg' : isWebp ? 'webp' : isPng ? 'png' : 'jpg',
           bytes: buffer.byteLength,
         });
       },
@@ -97,11 +118,11 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
         throw new NotFoundError('media_not_found', 'Archivo no encontrado.');
       }
 
-      const isSvg = extname(file) === '.svg';
-      reply.header('content-type', isSvg ? 'image/svg+xml' : 'image/webp');
+      const ext = extname(file);
+      reply.header('content-type', CONTENT_TYPES[ext] ?? 'application/octet-stream');
       reply.header('x-content-type-options', 'nosniff');
       reply.header('cache-control', 'public, max-age=31536000, immutable');
-      if (isSvg) {
+      if (ext === '.svg') {
         reply.header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'");
       }
       return reply.send(data);

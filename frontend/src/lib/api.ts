@@ -183,11 +183,11 @@ export const api = {
     return request<null>(`/fichas/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
-  /** Sube un SVG (encabezado/pie) o WebP (fondo) y devuelve su URL. */
-  uploadMedia(file: File): Promise<{ url: string; kind: 'svg' | 'webp'; bytes: number }> {
+  /** Sube un SVG/WebP/PNG/JPG y devuelve su URL. */
+  uploadMedia(file: File): Promise<{ url: string; kind: 'svg' | 'webp' | 'png' | 'jpg'; bytes: number }> {
     const body = new FormData();
     body.append('file', file);
-    return request<{ url: string; kind: 'svg' | 'webp'; bytes: number }>('/media', {
+    return request<{ url: string; kind: 'svg' | 'webp' | 'png' | 'jpg'; bytes: number }>('/media', {
       method: 'POST',
       body,
     });

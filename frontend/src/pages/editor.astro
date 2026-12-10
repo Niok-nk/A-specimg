@@ -126,16 +126,30 @@ import Icon from '../components/ui/Icon.astro';
           </div>
 
           <div class="field field--full">
-            <label class="field__label" for="e-producto">Imagen de producto (URL)</label>
-            <input
-              class="input"
-              id="e-producto"
-              data-field-input="productoUrl"
-              maxlength="2048"
-              placeholder="https://⬦/producto.png"
-              spellcheck="false"
-            />
-            <span class="field__hint">Sin imagen se muestra un marco de reserva.</span>
+            <label class="field__label" for="e-producto">Imagen de producto</label>
+            <div class="media-input">
+              <input
+                class="input"
+                id="e-producto"
+                data-field-input="productoUrl"
+                maxlength="2048"
+                placeholder="https://…/producto.png"
+                spellcheck="false"
+              />
+              <label class="btn btn--secondary btn--sm" for="up-producto">Subir PNG</label>
+              <input
+                class="sr-only"
+                id="up-producto"
+                type="file"
+                accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                data-product-upload
+              />
+              <button type="button" class="btn btn--ghost btn--sm" id="clear-producto" disabled>
+                Quitar
+              </button>
+            </div>
+            <img class="product-preview" data-product-preview alt="" hidden />
+            <span class="field__hint">Sube un PNG (mejor con fondo transparente) o pega una URL.</span>
           </div>
 
           <div class="field">
@@ -348,6 +362,31 @@ import Icon from '../components/ui/Icon.astro';
 
   .grupo-link {
     align-self: flex-start;
+  }
+
+  .media-input {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .media-input .input {
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .product-preview {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background:
+      linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 0 0 / 16px 16px,
+      linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 8px 8px / 16px 16px,
+      #fff;
   }
 
   .zones {
@@ -754,7 +793,64 @@ import Icon from '../components/ui/Icon.astro';
     }
 
     updateGroupSelect();
+    syncProduct();
   }
+
+  // --------------------------------------------------- Imagen de producto
+  const productInput = document.getElementById('e-producto') as HTMLInputElement | null;
+  const productPreview = document.querySelector<HTMLImageElement>('[data-product-preview]');
+  const clearProduct = document.getElementById('clear-producto') as HTMLButtonElement | null;
+
+  function syncProduct(): void {
+    const value = ficha?.productoUrl ?? '';
+
+    if (productInput && productInput.value !== value) productInput.value = value;
+
+    if (productPreview) {
+      if (value) {
+        productPreview.src = value;
+        productPreview.hidden = false;
+      } else {
+        productPreview.removeAttribute('src');
+        productPreview.hidden = true;
+      }
+    }
+
+    if (clearProduct) clearProduct.disabled = !value;
+  }
+
+  document
+    .querySelector<HTMLInputElement>('[data-product-upload]')
+    ?.addEventListener('change', async (event) => {
+      const input = event.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file || !ficha) return;
+
+      clearAlerts();
+      input.disabled = true;
+
+      try {
+        const { url } = await api.uploadMedia(file);
+        ficha.productoUrl = url;
+        syncProduct();
+        refresh();
+        showOk('Imagen cargada. Recuerda guardar los cambios.');
+      } catch (error) {
+        showError(errorMessage(error));
+      } finally {
+        input.disabled = false;
+        input.value = '';
+      }
+    });
+
+  clearProduct?.addEventListener('click', () => {
+    if (!ficha) return;
+    ficha.productoUrl = null;
+    syncProduct();
+    refresh();
+  });
+
+  productInput?.addEventListener('input', () => syncProduct());
 
   // ------------------------------------------------------------- Grupo
   let grupos: FichaGrupo[] = [];
