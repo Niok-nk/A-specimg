@@ -4,7 +4,7 @@ import AppShell from '../components/layout/AppShell.astro';
 import Icon from '../components/ui/Icon.astro';
 ---
 
-<AppShell title="Fichas" subtitle="Biblioteca organizada por grupos" active="/fichas">
+<AppShell title="Fichas" subtitle="Biblioteca organizada por grupos" active="/fichas" wide>
   <div slot="actions" class="top-actions">
     <button type="button" class="btn btn--secondary" id="new-grupo" data-permission="editar_ficha" hidden>
       <Icon name="plus" size={16} />
@@ -28,6 +28,26 @@ import Icon from '../components/ui/Icon.astro';
       />
     </label>
     <p class="toolbar__count"><span id="count">—</span> fichas · <span id="groups-count">—</span> grupos</p>
+  </div>
+
+  <div class="quick-actions">
+    <a class="quick-action" href="/importar">
+      <span class="quick-action__icon"><Icon name="upload" size={20} /></span>
+      <span class="quick-action__text">
+        <strong>Importar CSV</strong>
+        <span>Actualiza muchas fichas desde un archivo plano</span>
+      </span>
+      <Icon name="arrow-right" size={16} />
+    </a>
+
+    <a class="quick-action" href="/exportaciones">
+      <span class="quick-action__icon"><Icon name="download" size={20} /></span>
+      <span class="quick-action__text">
+        <strong>Exportar fichas</strong>
+        <span>Descarga en PNG o PDF, una o por lote</span>
+      </span>
+      <Icon name="arrow-right" size={16} />
+    </a>
   </div>
 
   <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
@@ -259,6 +279,62 @@ import Icon from '../components/ui/Icon.astro';
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+  }
+
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+
+  .quick-action {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition);
+  }
+
+  .quick-action:hover {
+    border-color: var(--jlc-teal-300);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+  }
+
+  .quick-action__icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+    color: var(--jlc-teal-700);
+  }
+
+  .quick-action__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .quick-action__text strong {
+    font-size: var(--text-sm);
+  }
+
+  .quick-action__text span {
+    font-size: var(--text-xs);
+    color: var(--color-text-soft);
   }
 
   /* ------------------------------------------------------------- Grupo */

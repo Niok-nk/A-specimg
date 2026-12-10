@@ -13,7 +13,6 @@ const { layout } = ficha;
 
 <article class:list={['sheet', `sheet--${ficha.fondo}`]} data-sheet data-ficha-id={ficha.id}>
   <div class="sheet__bg" aria-hidden="true"></div>
-  <div class="sheet__grain" aria-hidden="true"></div>
   <div class="sheet__floor" aria-hidden="true"></div>
 
   <img class="sheet__logo sheet__logo--header" data-custom-header alt="" hidden />
@@ -77,14 +76,9 @@ const { layout } = ficha;
       linear-gradient(180deg, #9fb1ba 0%, #b3c4cc 46%, #c6d4da 68%, #d5e1e5 80%, #bccdd6 100%);
   }
 
-  /* Textura de papel/pared */
-  .sheet__grain {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    opacity: 0.055;
-    mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Con fondo propio no se superpone el piso */
+  .sheet--bg-custom .sheet__floor {
+    display: none;
   }
 
   /* Piso con brillo */

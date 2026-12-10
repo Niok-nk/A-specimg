@@ -18,6 +18,23 @@ export interface FichaListPage {
   offset: number;
 }
 
+export interface ImportRowResult {
+  referencia: string;
+  status: 'created' | 'updated' | 'error';
+  error?: string;
+}
+
+export interface ImportFichaRow extends Partial<CreateFichaInput> {
+  referencia: string;
+}
+
+export interface ImportSummary {
+  created: number;
+  updated: number;
+  failed: number;
+  results: ImportRowResult[];
+}
+
 /**
  * Casos de uso de fichas.
  * La autorizacion (ver/editar/eliminar) vive en la capa HTTP; aqui quedan las
@@ -111,5 +128,59 @@ export class FichaService {
       entity: 'ficha',
       entityId: id,
     });
+  }
+
+  /**
+   * Importacion masiva (CSV): upsert por `referencia`.
+   * Cada fila es independiente: una que falla no cancela las demas.
+   */
+  async importMany(actorId: string, rows: ImportFichaRow[]): Promise<ImportSummary> {
+    const results: ImportRowResult[] = [];
+
+    for (const row of rows) {
+      const referencia = (row.referencia ?? '').trim();
+      const titular = (row.titular ?? '').trim();
+
+      if (!titular) {
+        results.push({ referencia, status: 'error', error: 'Falta el titular.' });
+        continue;
+      }
+
+      try {
+        const existing = await this.deps.fichas.findByReferencia(referencia);
+
+        if (existing) {
+          await this.deps.fichas.update(existing.id, existing.version, {
+            ...row,
+            referencia,
+            titular,
+          });
+          await this.deps.audit.record({
+            userId: actorId,
+            action: 'ficha_update',
+            entity: 'ficha',
+            entityId: existing.id,
+            meta: { source: 'csv' },
+          });
+          results.push({ referencia, status: 'updated' });
+        } else {
+          await this.create(actorId, { ...row, referencia, titular });
+          results.push({ referencia, status: 'created' });
+        }
+      } catch (error) {
+        results.push({
+          referencia,
+          status: 'error',
+          error: error instanceof Error ? error.message : 'Error inesperado',
+        });
+      }
+    }
+
+    return {
+      created: results.filter((item) => item.status === 'created').length,
+      updated: results.filter((item) => item.status === 'updated').length,
+      failed: results.filter((item) => item.status === 'error').length,
+      results,
+    };
   }
 }

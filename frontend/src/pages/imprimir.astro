@@ -1,0 +1,124 @@
+---
+import FichaTemplate from '../components/ficha/FichaTemplate.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Imprimir fichas">
+  <div class="bar">
+    <a class="btn btn--secondary" href="/exportaciones">Volver</a>
+    <button type="button" class="btn" id="print">Imprimir / Guardar PDF</button>
+    <span class="bar__hint" id="bar-hint">Preparando…</span>
+  </div>
+
+  <div class="pages" id="pages"></div>
+  <FichaTemplate />
+</BaseLayout>
+
+<style>
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .bar__hint {
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    background: var(--color-bg);
+  }
+
+  :global(.page) {
+    width: 1080px;
+    height: 1350px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: var(--shadow-md);
+  }
+
+  @media print {
+    .bar {
+      display: none;
+    }
+
+    .pages {
+      gap: 0;
+      padding: 0;
+    }
+
+    :global(.page) {
+      box-shadow: none;
+      break-after: page;
+    }
+  }
+
+  @page {
+    size: 1080px 1350px;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import type { Ficha } from '../lib/fichas';
+  import { api, errorMessage } from '../lib/api';
+  import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
+
+  const pages = document.getElementById('pages');
+  const hint = document.getElementById('bar-hint');
+  const printButton = document.getElementById('print') as HTMLButtonElement | null;
+
+  const ids = (new URLSearchParams(window.location.search).get('ids') ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  function fail(message: string): void {
+    if (hint) hint.textContent = message;
+  }
+
+  async function render(): Promise<void> {
+    if (!pages) return;
+    if (ids.length === 0) {
+      fail('No hay fichas para imprimir.');
+      return;
+    }
+
+    const items: Ficha[] = [];
+    for (const id of ids) {
+      try {
+        const { ficha } = await api.getFicha(id);
+        items.push(ficha);
+      } catch (error) {
+        fail(errorMessage(error));
+      }
+    }
+
+    for (const ficha of items) {
+      const sheet = cloneSheetTemplate();
+      if (!sheet) continue;
+      applyFicha(sheet, ficha);
+
+      const page = document.createElement('div');
+      page.className = 'page';
+      page.append(sheet);
+      pages.append(page);
+    }
+
+    if (hint) hint.textContent = `${items.length} página(s) listas. Usa «Guardar como PDF».`;
+    window.setTimeout(() => window.print(), 600);
+  }
+
+  printButton?.addEventListener('click', () => window.print());
+
+  await render();
+</script>

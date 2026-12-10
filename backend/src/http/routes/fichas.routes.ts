@@ -96,6 +96,15 @@ const updateSchema = z
   .partial()
   .extend({ version: z.number().int().min(1) });
 
+/** Fila de importacion CSV: referencia obligatoria, resto opcional. */
+const importRowSchema = z.strictObject(contentFields).partial().extend({
+  referencia: contentFields.referencia,
+});
+
+const importSchema = z.strictObject({
+  rows: z.array(importRowSchema).min(1).max(2000),
+});
+
 const listQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   status: z.enum(FICHA_STATUS).optional(),
@@ -109,8 +118,19 @@ export function fichasRoutes(fichas: FichaService, authorizer: Authorizer): Fast
   const canView = { preHandler: requirePermission(authorizer, 'ver_ficha') };
   const canEdit = { preHandler: requirePermission(authorizer, 'editar_ficha') };
   const canDelete = { preHandler: requirePermission(authorizer, 'eliminar_ficha') };
+  const canImport = { preHandler: requirePermission(authorizer, 'importar_csv') };
 
   return async (app) => {
+    // Importacion masiva (cuerpo mas grande que el resto de la API).
+    app.post(
+      '/fichas/import',
+      { ...canImport, bodyLimit: 5 * 1024 * 1024 },
+      async (request) => {
+        const { rows } = parseInput(importSchema, request.body);
+        return fichas.importMany(request.user!.id, rows);
+      },
+    );
+
     app.get('/fichas', canView, async (request) => {
       const query = parseInput(listQuerySchema, request.query);
       return fichas.list({

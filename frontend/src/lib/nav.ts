@@ -35,22 +35,13 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { href: '/', label: 'Panel', icon: 'grid' },
   { href: '/fichas', label: 'Fichas', icon: 'layers', permission: 'ver_ficha' },
-  { href: '/importar', label: 'Importar CSV', icon: 'upload', permission: 'importar_csv', soon: true },
-  {
-    href: '/exportaciones',
-    label: 'Exportaciones',
-    icon: 'download',
-    permission: 'exportar_masivo',
-    soon: true,
-  },
-  { href: '/assets', label: 'Assets e iconos', icon: 'image', permission: 'gestionar_assets', soon: true },
+  { href: '/assets', label: 'Assets e iconos', icon: 'image', permission: 'gestionar_assets' },
   { href: '/usuarios', label: 'Usuarios', icon: 'users', permission: 'gestionar_usuarios' },
   {
     href: '/integraciones',
     label: 'Integraciones',
     icon: 'sliders',
     permission: 'configurar_integraciones',
-    soon: true,
   },
 ];
 

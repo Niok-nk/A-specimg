@@ -43,6 +43,13 @@ export interface ValidationDetail {
   message: string;
 }
 
+export interface MediaFile {
+  file: string;
+  url: string;
+  bytes: number;
+  modifiedAt: string;
+}
+
 export interface RoleInfo {
   name: Role;
   label: string;
@@ -183,6 +190,19 @@ export const api = {
     return request<null>(`/fichas/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
+  /** Importacion masiva: upsert por referencia, con reporte por fila. */
+  importFichas(rows: Record<string, unknown>[]): Promise<{
+    created: number;
+    updated: number;
+    failed: number;
+    results: { referencia: string; status: 'created' | 'updated' | 'error'; error?: string }[];
+  }> {
+    return request('/fichas/import', {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
+    });
+  },
+
   /** Sube un SVG/WebP/PNG/JPG y devuelve su URL. */
   uploadMedia(file: File): Promise<{ url: string; kind: 'svg' | 'webp' | 'png' | 'jpg'; bytes: number }> {
     const body = new FormData();
@@ -224,6 +244,27 @@ export const api = {
 
   deleteGrupo(id: string): Promise<null> {
     return request<null>(`/grupos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  // --------------------------------------------------------------- Assets
+  listMedia(): Promise<{ media: MediaFile[] }> {
+    return request<{ media: MediaFile[] }>('/media');
+  },
+
+  deleteMedia(file: string): Promise<null> {
+    return request<null>(`/media/${encodeURIComponent(file)}`, { method: 'DELETE' });
+  },
+
+  // --------------------------------------------------------- Integraciones
+  getSettings(): Promise<{ settings: Record<string, string> }> {
+    return request<{ settings: Record<string, string> }>('/settings');
+  },
+
+  saveSettings(entries: Record<string, string>): Promise<{ settings: Record<string, string> }> {
+    return request<{ settings: Record<string, string> }>('/settings', {
+      method: 'PUT',
+      body: JSON.stringify(entries),
+    });
   },
 };
 

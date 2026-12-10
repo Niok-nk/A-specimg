@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
 import type { FastifyPluginAsync } from 'fastify';
@@ -103,6 +103,58 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
           kind: isSvg ? 'svg' : isWebp ? 'webp' : isPng ? 'png' : 'jpg',
           bytes: buffer.byteLength,
         });
+      },
+    );
+
+    // Listado para la biblioteca de assets (solo editores).
+    app.get(
+      '/media',
+      { preHandler: requirePermission(authorizer, 'gestionar_assets') },
+      async () => {
+        let files: string[] = [];
+        try {
+          files = await readdir(options.dir);
+        } catch {
+          files = [];
+        }
+
+        const items: { file: string; url: string; bytes: number; modifiedAt: string }[] = [];
+        for (const file of files) {
+          if (!FILE_NAME.test(file)) continue;
+          try {
+            const info = await stat(join(options.dir, file));
+            items.push({
+              file,
+              url: `/api/media/${file}`,
+              bytes: info.size,
+              modifiedAt: info.mtime.toISOString(),
+            });
+          } catch {
+            // archivo borrado entre readdir y stat: se ignora
+          }
+        }
+
+        items.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+        return { media: items };
+      },
+    );
+
+    app.delete(
+      '/media/:file',
+      { preHandler: requirePermission(authorizer, 'gestionar_assets') },
+      async (request, reply) => {
+        const { file } = request.params as { file: string };
+        if (!FILE_NAME.test(file)) {
+          throw new NotFoundError('media_not_found', 'Archivo no encontrado.');
+        }
+
+        try {
+          await unlink(join(options.dir, file));
+        } catch {
+          throw new NotFoundError('media_not_found', 'Archivo no encontrado.');
+        }
+
+        return reply.code(204).send();
       },
     );
 

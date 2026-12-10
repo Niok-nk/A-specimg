@@ -144,3 +144,10 @@ export interface GrupoRepository {
   remove(id: string): Promise<boolean>;
   nextPosition(): Promise<number>;
 }
+
+// ------------------------------------------------------------ Configuracion
+
+export interface SettingRepository {
+  all(): Promise<Record<string, string>>;
+  save(entries: Record<string, string>): Promise<void>;
+}

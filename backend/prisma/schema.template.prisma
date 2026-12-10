@@ -148,6 +148,16 @@ model Ficha {
   @@index([grupoId])
 }
 
+// ------------------------------------------------------ Configuracion
+
+/// Ajustes de integraciones (clave/valor). No se guardan secretos aqui:
+/// las credenciales viven en variables de entorno o en un vault.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 // --------------------------------------------------------------- Auditoria
 
 model AuditLog {

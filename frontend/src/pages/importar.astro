@@ -1,0 +1,390 @@
+---
+import AppShell from '../components/layout/AppShell.astro';
+import Icon from '../components/ui/Icon.astro';
+---
+
+<AppShell title="Importar CSV" subtitle="Actualiza muchas fichas desde un archivo plano" active="/fichas">
+  <div slot="actions" class="actions">
+    <button type="button" class="btn btn--secondary" id="template">
+      <Icon name="download" size={15} />
+      Descargar plantilla
+    </button>
+    <label class="btn" for="csv-file">
+      <Icon name="upload" size={15} />
+      Elegir CSV
+    </label>
+    <input class="sr-only" id="csv-file" type="file" accept=".csv,text/csv" data-csv />
+  </div>
+
+  <div class="alerts">
+    <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
+    <div class="alert alert--success" id="page-ok" role="status" hidden></div>
+  </div>
+
+  <section class="card intro">
+    <div class="card__body">
+      <p class="intro__title">¿Cómo funciona?</p>
+      <ol class="steps">
+        <li>Descarga la plantilla y complétala (una fila por ficha).</li>
+        <li>Sube el archivo: verás una vista previa con las filas válidas y los errores.</li>
+        <li>Confirma para crear o actualizar por <code>referencia</code>.</li>
+      </ol>
+      <p class="hint">
+        Separador <code>;</code> o <code>,</code>, con o sin BOM (compatible con Excel). Los iconos
+        van como slugs separados por <code>|</code>.
+      </p>
+    </div>
+  </section>
+
+  <section class="card" id="preview-card" hidden>
+    <header class="card__header">
+      <div>
+        <h2 class="card__title">Vista previa</h2>
+        <p class="card__subtitle" id="preview-summary">—</p>
+      </div>
+      <button type="button" class="btn" id="apply" disabled>
+        <Icon name="check" size={15} />
+        Aplicar cambios
+      </button>
+    </header>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Fila</th>
+            <th scope="col">Referencia</th>
+            <th scope="col">Titular</th>
+            <th scope="col">SKU</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody id="preview-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="report-card" hidden>
+    <header class="card__header">
+      <div>
+        <h2 class="card__title">Resultado</h2>
+        <p class="card__subtitle" id="report-summary">—</p>
+      </div>
+      <a class="btn btn--secondary" href="/fichas">Ir a fichas</a>
+    </header>
+    <div class="card__body" id="report-body"></div>
+  </section>
+</AppShell>
+
+<style>
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .alerts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .intro__title {
+    margin-bottom: var(--space-2);
+    font-weight: 700;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-5);
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .hint {
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .hint code,
+  .steps code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--jlc-mist-100);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.86em;
+  }
+
+  .card + .card {
+    margin-top: var(--space-5);
+  }
+
+  :global(.row--error) {
+    background: var(--color-danger-soft);
+  }
+
+  :global(.row--error td) {
+    color: var(--color-danger);
+  }
+</style>
+
+<script>
+  import { api, errorMessage } from '../lib/api';
+  import { normalizeHeader, parseCsv } from '../lib/csv';
+  import { can, loadSession } from '../lib/session';
+
+  interface ParsedRow {
+    line: number;
+    referencia: string;
+    titular: string;
+    sku: string;
+    payload: Record<string, unknown>;
+    error?: string;
+  }
+
+  const session = await loadSession();
+  const fileInput = document.querySelector<HTMLInputElement>('[data-csv]');
+  const previewCard = document.getElementById('preview-card');
+  const previewBody = document.getElementById('preview-body');
+  const previewSummary = document.getElementById('preview-summary');
+  const applyButton = document.getElementById('apply') as HTMLButtonElement | null;
+  const reportCard = document.getElementById('report-card');
+  const reportBody = document.getElementById('report-body');
+  const reportSummary = document.getElementById('report-summary');
+  const errorBox = document.getElementById('page-error');
+  const okBox = document.getElementById('page-ok');
+
+  let rows: ParsedRow[] = [];
+
+  function showError(message: string): void {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  function showOk(message: string): void {
+    if (!okBox) return;
+    okBox.textContent = message;
+    okBox.hidden = false;
+    window.setTimeout(() => {
+      if (okBox) okBox.hidden = true;
+    }, 3000);
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className?: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  /** Parser CSV minimo con deteccion de delimitador y comillas. */
+  const COLUMNS: Record<string, string> = {
+    referencia: 'referencia',
+    sku: 'sku',
+    titular: 'titular',
+    subtitulo: 'subtitulo',
+    tag: 'tag',
+    caracteristicas: 'caracteristicas',
+    destacado_valor: 'destacadoValor',
+    destacado_etiqueta: 'destacadoEtiqueta',
+    sello: 'sello',
+    producto_url: 'productoUrl',
+    fondo: 'fondo',
+    status: 'status',
+  };
+
+  function buildRows(table: string[][]): ParsedRow[] {
+    const [header, ...body] = table;
+    if (!header) return [];
+
+    const indexes = header.map(normalizeHeader);
+    const position = (key: string) => indexes.indexOf(key);
+
+    const refIndex = position('referencia');
+    const titleIndex = position('titular');
+    const skuIndex = position('sku');
+
+    return body.map((cells, offset) => {
+      const payload: Record<string, unknown> = {};
+
+      for (const [column, field] of Object.entries(COLUMNS)) {
+        const cellIndex = position(column);
+        if (cellIndex < 0) continue;
+        const value = (cells[cellIndex] ?? '').trim();
+        if (value !== '') payload[field] = value;
+      }
+
+      const iconosUno = position('iconos_uno');
+      const iconosDos = position('iconos_dos');
+      if (iconosUno >= 0) {
+        const slugs = (cells[iconosUno] ?? '')
+          .split('|')
+          .map((slug) => slug.trim())
+          .filter(Boolean);
+        if (slugs.length) payload.iconosUno = slugs;
+      }
+      if (iconosDos >= 0) {
+        const slugs = (cells[iconosDos] ?? '')
+          .split('|')
+          .map((slug) => slug.trim())
+          .filter(Boolean);
+        if (slugs.length) payload.iconosDos = slugs;
+      }
+
+      const referencia = String(payload.referencia ?? '').trim();
+      const titular = String(payload.titular ?? '').trim();
+
+      let error: string | undefined;
+      if (!referencia) error = 'Falta la referencia';
+      else if (referencia.length < 2 || referencia.length > 40) error = 'Referencia inválida';
+      else if (!titular) error = 'Falta el titular';
+
+      return {
+        line: offset + 2,
+        referencia,
+        titular,
+        sku: skuIndex >= 0 ? (cells[skuIndex] ?? '').trim() : '',
+        payload,
+        error,
+      };
+    });
+  }
+
+  function renderPreview(): void {
+    const valid = rows.filter((row) => !row.error);
+    const invalid = rows.length - valid.length;
+
+    if (previewSummary) {
+      previewSummary.textContent = `${rows.length} filas · ${valid.length} válidas · ${invalid} con errores`;
+    }
+    if (applyButton) applyButton.disabled = valid.length === 0;
+
+    previewBody?.replaceChildren(
+      ...rows.slice(0, 50).map((row) => {
+        const tr = el('tr', row.error ? 'row--error' : undefined);
+        tr.append(
+          el('td', undefined, String(row.line)),
+          el('td', undefined, row.referencia || '—'),
+          el('td', undefined, row.titular || '—'),
+          el('td', undefined, row.sku || '—'),
+          el('td', undefined, row.error ?? 'Lista'),
+        );
+        return tr;
+      }),
+    );
+
+    if (previewCard) previewCard.hidden = rows.length === 0;
+  }
+
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      rows = buildRows(parseCsv(text)).filter((row) => row.referencia || row.titular);
+      renderPreview();
+      if (reportCard) reportCard.hidden = true;
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      fileInput.value = '';
+    }
+  });
+
+  applyButton?.addEventListener('click', async () => {
+    const valid = rows.filter((row) => !row.error);
+    if (valid.length === 0) return;
+
+    applyButton.disabled = true;
+    applyButton.textContent = 'Aplicando…';
+
+    try {
+      const response = await api.importFichas(valid.map((row) => row.payload));
+
+      if (reportSummary) {
+        reportSummary.textContent = `${response.created} creadas · ${response.updated} actualizadas · ${response.failed} con error`;
+      }
+
+      if (reportBody) {
+        const failures = response.results.filter((item) => item.status === 'error');
+
+        if (failures.length === 0) {
+          reportBody.replaceChildren(el('p', 'muted', 'Todas las filas se aplicaron correctamente.'));
+        } else {
+          const list = el('ul', 'stack');
+          for (const failure of failures) {
+            list.append(el('li', 'muted', `${failure.referencia}: ${failure.error ?? 'error'}`));
+          }
+          reportBody.replaceChildren(list);
+        }
+      }
+
+      if (reportCard) reportCard.hidden = false;
+      showOk('Importación aplicada.');
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      applyButton.disabled = false;
+      applyButton.textContent = 'Aplicar cambios';
+    }
+  });
+
+  document.getElementById('template')?.addEventListener('click', () => {
+    const headers = [
+      'referencia',
+      'sku',
+      'titular',
+      'subtitulo',
+      'tag',
+      'caracteristicas',
+      'destacado_valor',
+      'destacado_etiqueta',
+      'sello',
+      'producto_url',
+      'fondo',
+      'status',
+      'iconos_uno',
+      'iconos_dos',
+    ];
+
+    const example = [
+      'JLC-XXXX',
+      'SKU-XXXX',
+      'PRODUCTO',
+      'MODELO 1',
+      'LANZAMIENTO',
+      'Característica 1 / Característica 2',
+      '1200W',
+      'Potencia',
+      '',
+      '',
+      'acero',
+      'borrador',
+      'bluetooth|usb',
+      '',
+    ];
+
+    const content = [headers.join(';'), example.join(';')].join('\n');
+    const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'plantilla-fichas.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  if (!session) {
+    // AppShell redirige al login.
+  } else if (!can(session, 'importar_csv')) {
+    showError('Tu rol no puede importar fichas.');
+  }
+</script>

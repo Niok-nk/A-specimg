@@ -1,0 +1,410 @@
+---
+import FichaTemplate from '../components/ficha/FichaTemplate.astro';
+import AppShell from '../components/layout/AppShell.astro';
+import Icon from '../components/ui/Icon.astro';
+---
+
+<AppShell title="Exportar fichas" subtitle="Descarga en PNG o PDF" active="/fichas" wide>
+  <div slot="actions" class="actions">
+    <button type="button" class="btn" id="export" disabled>
+      <Icon name="download" size={15} />
+      Exportar seleccionadas
+    </button>
+  </div>
+
+  <div class="alerts">
+    <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
+    <div class="alert alert--success" id="page-ok" role="status" hidden></div>
+  </div>
+
+  <section class="card bar">
+    <div class="card__body bar__inner">
+      <label class="select-all">
+        <input type="checkbox" id="select-all" />
+        <span>Seleccionar todas</span>
+      </label>
+
+      <div class="field bar__format">
+        <label class="field__label" for="format">Formato</label>
+        <select class="select" id="format">
+          <option value="png">PNG (2×)</option>
+          <option value="pdf">PDF (imprimir)</option>
+        </select>
+      </div>
+
+      <p class="hint" id="selection-hint">0 fichas seleccionadas</p>
+    </div>
+  </section>
+
+  <div class="grid" id="grid">
+    <div class="skeleton" style="height:120px;border-radius:14px"></div>
+    <div class="skeleton" style="height:120px;border-radius:14px"></div>
+  </div>
+
+  <section class="card progress" id="progress-card" hidden>
+    <div class="card__body">
+      <p class="hint" id="progress-text">Exportando…</p>
+      <div class="progress__bar"><span id="progress-fill"></span></div>
+    </div>
+  </section>
+
+  <div class="export-stage" id="export-stage" aria-hidden="true"></div>
+
+  <FichaTemplate />
+</AppShell>
+
+<style>
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .alerts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .bar {
+    margin-bottom: var(--space-4);
+  }
+
+  .bar__inner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .select-all {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .select-all input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-accent);
+  }
+
+  .bar__format {
+    width: 200px;
+    margin-left: auto;
+  }
+
+  .hint {
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-3);
+  }
+
+  :global(.pick) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    cursor: pointer;
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+
+  :global(.pick:hover) {
+    border-color: var(--jlc-mist-300);
+    box-shadow: var(--shadow-xs);
+  }
+
+  :global(.pick[data-selected='true']) {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  :global(.pick input) {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: var(--color-accent);
+  }
+
+  :global(.pick__text) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+  }
+
+  :global(.pick__title) {
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.pick__meta) {
+    font-size: var(--text-xs);
+    color: var(--color-text-soft);
+  }
+
+  .progress__bar {
+    height: 8px;
+    margin-top: var(--space-2);
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--jlc-mist-100);
+  }
+
+  .progress__bar span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--color-accent);
+    transition: width 160ms linear;
+  }
+
+  /* Donde se monta el lienzo real (1080x1350) para rasterizar */
+  .export-stage {
+    position: fixed;
+    top: 0;
+    left: -20000px;
+    width: 1080px;
+    height: 1350px;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import type { Ficha } from '../lib/fichas';
+  import { toPng } from 'html-to-image';
+  import { api, errorMessage } from '../lib/api';
+  import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
+  import { can, loadSession } from '../lib/session';
+
+  const session = await loadSession();
+  const grid = document.getElementById('grid');
+  const exportButton = document.getElementById('export') as HTMLButtonElement | null;
+  const selectAll = document.getElementById('select-all') as HTMLInputElement | null;
+  const format = document.getElementById('format') as HTMLSelectElement | null;
+  const hint = document.getElementById('selection-hint');
+  const progressCard = document.getElementById('progress-card');
+  const progressText = document.getElementById('progress-text');
+  const progressFill = document.getElementById('progress-fill');
+  const stage = document.getElementById('export-stage');
+  const errorBox = document.getElementById('page-error');
+  const okBox = document.getElementById('page-ok');
+
+  let fichas: Ficha[] = [];
+  const selected = new Set<string>();
+
+  // Utilidad de depuracion en desarrollo (no entra en el bundle de produccion).
+  if (import.meta.env.DEV) {
+    (window as unknown as { __toPng: typeof toPng }).__toPng = toPng;
+  }
+
+  function showError(message: string): void {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  function showOk(message: string): void {
+    if (!okBox) return;
+    okBox.textContent = message;
+    okBox.hidden = false;
+    window.setTimeout(() => {
+      if (okBox) okBox.hidden = true;
+    }, 3000);
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className?: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function updateSelection(): void {
+    if (hint) {
+      hint.textContent =
+        fichas.length === 0
+          ? 'No hay fichas para exportar'
+          : `${selected.size} de ${fichas.length} seleccionadas`;
+    }
+    if (exportButton) exportButton.disabled = selected.size === 0;
+
+    if (selectAll) {
+      selectAll.checked = fichas.length > 0 && selected.size === fichas.length;
+      selectAll.indeterminate = selected.size > 0 && selected.size < fichas.length;
+    }
+  }
+
+  function buildPick(ficha: Ficha): HTMLElement {
+    const label = el('label', 'pick');
+    label.dataset.selected = String(selected.has(ficha.id));
+
+    const checkbox = el('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = selected.has(ficha.id);
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) selected.add(ficha.id);
+      else selected.delete(ficha.id);
+      label.dataset.selected = String(checkbox.checked);
+      updateSelection();
+    });
+
+    const text = el('span', 'pick__text');
+    text.append(
+      el('span', 'pick__title', `${ficha.titular}${ficha.subtitulo ? ` ${ficha.subtitulo}` : ''}`),
+      el('span', 'pick__meta', `REF. ${ficha.referencia} · ${ficha.grupo?.name ?? 'Sin grupo'}`),
+    );
+
+    label.append(checkbox, text);
+    return label;
+  }
+
+  async function load(): Promise<void> {
+    if (!grid) return;
+    try {
+      const response = await api.listFichas({ limit: 100 });
+      fichas = response.items;
+      grid.replaceChildren(...fichas.map(buildPick));
+      updateSelection();
+    } catch (error) {
+      grid.replaceChildren();
+      showError(errorMessage(error));
+    }
+  }
+
+  function sheetFor(ficha: Ficha): HTMLElement | null {
+    if (!stage) return null;
+    const sheet = cloneSheetTemplate();
+    if (!sheet) return null;
+    applyFicha(sheet, ficha);
+
+    // html-to-image intenta descargar <img> sin src (resuelve a la URL de la
+    // pagina y falla). En el clon de exportacion sobran.
+    sheet.querySelectorAll('img').forEach((image) => {
+      if (!image.getAttribute('src')) image.remove();
+    });
+
+    stage.replaceChildren(sheet);
+    return sheet;
+  }
+
+  function slug(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .toLowerCase();
+  }
+
+  async function exportPng(items: Ficha[]): Promise<void> {
+    for (const [index, ficha] of items.entries()) {
+      const sheet = sheetFor(ficha);
+      if (!sheet) continue;
+
+      if (progressText) progressText.textContent = `PNG ${index + 1} de ${items.length}: ${ficha.referencia}`;
+      if (progressFill) progressFill.style.width = `${Math.round(((index + 1) / items.length) * 100)}%`;
+
+      const dataUrl = await toPng(sheet, {
+        width: 1080,
+        height: 1350,
+        pixelRatio: 2,
+        cacheBust: true,
+      });
+
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `${slug(ficha.referencia)}.png`;
+      link.click();
+
+      // Pequena pausa para no saturar el navegador con descargas seguidas.
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
+  }
+
+  function exportPdf(items: Ficha[]): void {
+    const ids = items.map((ficha) => ficha.id).join(',');
+    window.open(`/imprimir?ids=${encodeURIComponent(ids)}`, '_blank', 'noopener');
+  }
+
+  exportButton?.addEventListener('click', async () => {
+    const items = fichas.filter((ficha) => selected.has(ficha.id));
+    if (items.length === 0) return;
+
+    if (errorBox) errorBox.hidden = true;
+    exportButton.disabled = true;
+    if (progressCard) progressCard.hidden = false;
+    if (progressFill) progressFill.style.width = '0%';
+
+    try {
+      if (format?.value === 'pdf') {
+        exportPdf(items);
+        showOk('Se abrió la vista de impresión. Elige «Guardar como PDF».');
+      } else {
+        await exportPng(items);
+        showOk('Exportación terminada.');
+      }
+    } catch (error) {
+      const target = (error as Event)?.target as
+        | (HTMLElement & { src?: string; href?: string })
+        | undefined;
+      console.error(
+        '[export]',
+        JSON.stringify({
+          type: (error as Event)?.type,
+          src: target?.src,
+          href: target?.href,
+          message: error instanceof Error ? error.message : null,
+        }),
+      );
+      showError(target?.src ?? target?.href ?? 'No se pudo generar la imagen.');
+    } finally {
+      exportButton.disabled = selected.size === 0;
+      window.setTimeout(() => {
+        if (progressCard) progressCard.hidden = true;
+      }, 1200);
+    }
+  });
+
+  selectAll?.addEventListener('change', () => {
+    const all = selectAll.checked;
+    selected.clear();
+    if (all) for (const ficha of fichas) selected.add(ficha.id);
+
+    grid?.querySelectorAll<HTMLElement>('.pick').forEach((pick) => {
+      pick.dataset.selected = String(all);
+      const checkbox = pick.querySelector<HTMLInputElement>('input');
+      if (checkbox) checkbox.checked = all;
+    });
+
+    updateSelection();
+  });
+
+  if (!session) {
+    // AppShell redirige al login.
+  } else if (!can(session, 'exportar_masivo')) {
+    showError('Tu rol no puede exportar fichas.');
+  } else {
+    await load();
+  }
+</script>

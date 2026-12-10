@@ -1,0 +1,262 @@
+---
+import AppShell from '../components/layout/AppShell.astro';
+import Icon from '../components/ui/Icon.astro';
+---
+
+<AppShell title="Integraciones" subtitle="Google Drive y credenciales del servicio" active="/integraciones">
+  <button slot="actions" type="button" class="btn" id="save" disabled>
+    <Icon name="check" size={15} />
+    Guardar
+  </button>
+
+  <div class="alerts">
+    <div class="alert alert--danger" id="page-error" role="alert" hidden></div>
+    <div class="alert alert--success" id="page-ok" role="status" hidden></div>
+  </div>
+
+  <div class="layout">
+    <section class="card">
+      <header class="card__header">
+        <div>
+          <h2 class="card__title">Google Drive</h2>
+          <p class="card__subtitle">Destino de las exportaciones masivas</p>
+        </div>
+        <span class="badge" id="drive-status">Sin configurar</span>
+      </header>
+
+      <div class="card__body form-grid">
+        <div class="field">
+          <label class="field__label" for="drive-enabled">Estado</label>
+          <select class="select" id="drive-enabled">
+            <option value="false">Desactivado</option>
+            <option value="true">Activado</option>
+          </select>
+          <span class="field__hint">Si está desactivado, las exportaciones quedan locales.</span>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="drive-email">Cuenta de servicio</label>
+          <input
+            class="input"
+            id="drive-email"
+            type="email"
+            maxlength="160"
+            placeholder="exportaciones@proyecto.iam.gserviceaccount.com"
+            autocomplete="off"
+          />
+          <span class="field__hint">Correo de la cuenta que escribe en la carpeta.</span>
+        </div>
+
+        <div class="field field--full">
+          <label class="field__label" for="drive-folder">ID de la carpeta</label>
+          <input
+            class="input"
+            id="drive-folder"
+            maxlength="120"
+            placeholder="1AbCdEfGhIjKlMnOpQrStUvWxYz"
+            spellcheck="false"
+          />
+          <span class="field__hint">Se toma del final de la URL de la carpeta en Drive.</span>
+        </div>
+
+        <div class="field field--full">
+          <label class="field__label" for="drive-note">Nota interna</label>
+          <textarea class="textarea" id="drive-note" maxlength="280"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <header class="card__header">
+        <div>
+          <h2 class="card__title">Credenciales</h2>
+          <p class="card__subtitle">Nunca se guardan en la base</p>
+        </div>
+        <span class="badge badge--accent">
+          <Icon name="lock" size={13} />
+          Seguro
+        </span>
+      </header>
+      <div class="card__body stack">
+        <p class="note">
+          El JSON de la cuenta de servicio (o el refresh token de OAuth) se configura como variable
+          de entorno del backend: <code>GOOGLE_SERVICE_ACCOUNT_JSON</code>.
+        </p>
+        <p class="note">
+          Esta pantalla guarda solo la configuración no sensible: carpeta, correo y si la integración
+          está activa. Así una copia de la base de datos no expone credenciales.
+        </p>
+        <div class="steps">
+          <div class="step"><span>1</span> Crea la cuenta de servicio en Google Cloud.</div>
+          <div class="step"><span>2</span> Comparte la carpeta de Drive con esa cuenta (Editor).</div>
+          <div class="step"><span>3</span> Pega el ID de la carpeta aquí y activa la integración.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</AppShell>
+
+<style>
+  .alerts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .field--full {
+    grid-column: 1 / -1;
+  }
+
+  .note {
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .note code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--jlc-mist-100);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.86em;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .step span {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--color-accent-soft);
+    color: var(--jlc-teal-700);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  @media (max-width: 1100px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { api, errorMessage } from '../lib/api';
+  import { can, loadSession } from '../lib/session';
+
+  const session = await loadSession();
+  const saveButton = document.getElementById('save') as HTMLButtonElement | null;
+  const errorBox = document.getElementById('page-error');
+  const okBox = document.getElementById('page-ok');
+  const status = document.getElementById('drive-status');
+
+  const enabled = document.getElementById('drive-enabled') as HTMLSelectElement | null;
+  const folder = document.getElementById('drive-folder') as HTMLInputElement | null;
+  const email = document.getElementById('drive-email') as HTMLInputElement | null;
+  const note = document.getElementById('drive-note') as HTMLTextAreaElement | null;
+
+  function showError(message: string): void {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  function showOk(message: string): void {
+    if (!okBox) return;
+    okBox.textContent = message;
+    okBox.hidden = false;
+    window.setTimeout(() => {
+      if (okBox) okBox.hidden = true;
+    }, 2600);
+  }
+
+  function currentSettings(): Record<string, string> {
+    return {
+      'drive.enabled': enabled?.value ?? 'false',
+      'drive.folderId': folder?.value.trim() ?? '',
+      'drive.accountEmail': email?.value.trim() ?? '',
+      'drive.note': note?.value.trim() ?? '',
+    };
+  }
+
+  function refreshStatus(): void {
+    const configured = Boolean(enabled?.value === 'true' && folder?.value.trim());
+    if (status) {
+      status.textContent = configured ? 'Activo' : 'Sin configurar';
+      status.className = `badge ${configured ? 'badge--success' : ''}`;
+    }
+  }
+
+  async function load(): Promise<void> {
+    try {
+      const { settings } = await api.getSettings();
+      if (enabled) enabled.value = settings['drive.enabled'] === 'true' ? 'true' : 'false';
+      if (folder) folder.value = settings['drive.folderId'] ?? '';
+      if (email) email.value = settings['drive.accountEmail'] ?? '';
+      if (note) note.value = settings['drive.note'] ?? '';
+      refreshStatus();
+      if (saveButton) saveButton.disabled = false;
+    } catch (error) {
+      showError(errorMessage(error));
+    }
+  }
+
+  saveButton?.addEventListener('click', async () => {
+    saveButton.disabled = true;
+    try {
+      await api.saveSettings(currentSettings());
+      refreshStatus();
+      showOk('Integración guardada.');
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  [enabled, folder].forEach((element) => element?.addEventListener('change', refreshStatus));
+
+  if (!session) {
+    // AppShell redirige al login.
+  } else if (!can(session, 'configurar_integraciones')) {
+    showError('Solo un administrador puede configurar integraciones.');
+  } else {
+    await load();
+  }
+</script>

@@ -12,7 +12,7 @@ const hasImage = Boolean(ficha.productoUrl);
   <img
     class="producto__img"
     data-field-img="producto"
-    src={ficha.productoUrl ?? ''}
+    src={ficha.productoUrl ?? undefined}
     alt={ficha.titular}
     loading="lazy"
     decoding="async"
