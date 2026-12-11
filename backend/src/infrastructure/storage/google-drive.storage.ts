@@ -2,12 +2,13 @@ import { createSign } from 'node:crypto';
 
 import type { FileStorage, StoredFile, UploadFileInput } from '../../domain/ports.js';
 
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const DEFAULT_TOKEN_URI = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/drive';
 
-interface ServiceAccount {
+export interface ServiceAccount {
   client_email: string;
   private_key: string;
+  token_uri?: string;
 }
 
 /**
@@ -126,27 +127,15 @@ export class GoogleDriveStorage implements FileStorage {
     const now = Math.floor(Date.now() / 1000);
     if (this.token && this.token.expiresAt > now + 60) return this.token.value;
 
-    const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-    const claims = base64url(
-      JSON.stringify({
-        iss: this.account.client_email,
-        scope: SCOPE,
-        aud: TOKEN_URL,
-        iat: now,
-        exp: now + 3600,
-      }),
-    );
+    const tokenUri = this.account.token_uri ?? DEFAULT_TOKEN_URI;
+    const assertion = createSignedJwt(this.account, now);
 
-    const signer = createSign('RSA-SHA256');
-    signer.update(`${header}.${claims}`);
-    const signature = signer.sign(this.account.private_key, 'base64url');
-
-    const response = await fetch(TOKEN_URL, {
+    const response = await fetch(tokenUri, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-        assertion: `${header}.${claims}.${signature}`,
+        assertion,
       }),
     });
 
@@ -163,6 +152,29 @@ export class GoogleDriveStorage implements FileStorage {
 
     return this.token.value;
   }
+}
+
+/**
+ * Firma el JWT que Google exige para el flujo `jwt-bearer` de una cuenta de
+ * servicio: RS256 sobre `header.payload`, con `aud` = endpoint de token.
+ */
+export function createSignedJwt(account: ServiceAccount, nowSeconds: number): string {
+  const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claims = base64url(
+    JSON.stringify({
+      iss: account.client_email,
+      scope: SCOPE,
+      aud: account.token_uri ?? DEFAULT_TOKEN_URI,
+      iat: nowSeconds,
+      exp: nowSeconds + 3600,
+    }),
+  );
+
+  const signer = createSign('RSA-SHA256');
+  signer.update(`${header}.${claims}`);
+  const signature = signer.sign(account.private_key, 'base64url');
+
+  return `${header}.${claims}.${signature}`;
 }
 
 function parseCredentials(raw: string | undefined): ServiceAccount | null {
