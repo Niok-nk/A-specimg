@@ -266,6 +266,24 @@ export const api = {
       body: JSON.stringify(entries),
     });
   },
+
+  // ------------------------------------------------------------------ Drive
+  driveStatus(): Promise<{
+    configured: boolean;
+    enabled: boolean;
+    folderId: string | null;
+    ok: boolean;
+    error?: string;
+  }> {
+    return request('/drive/status');
+  },
+
+  uploadToDrive(blob: Blob, name: string): Promise<{ file: { id: string; name: string; webViewLink: string | null } }> {
+    const body = new FormData();
+    body.append('name', name);
+    body.append('file', blob, name);
+    return request('/drive/upload', { method: 'POST', body });
+  },
 };
 
 /** Mensaje presentable a partir de cualquier error. */

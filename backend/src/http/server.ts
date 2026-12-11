@@ -9,6 +9,7 @@ import { AppError } from '../domain/errors.js';
 import { registerAuth } from './plugins/auth.js';
 import { registerOriginGuard } from './plugins/origin-guard.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { driveRoutes } from './routes/drive.routes.js';
 import { fichasRoutes } from './routes/fichas.routes.js';
 import { gruposRoutes } from './routes/grupos.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
@@ -108,6 +109,7 @@ export async function buildServer(container: Container): Promise<FastifyInstance
   await app.register(settingsRoutes(container.settingService, container.authorizer), {
     prefix: '/api',
   });
+  await app.register(driveRoutes(container.driveService, container.authorizer), { prefix: '/api' });
 
   return app;
 }

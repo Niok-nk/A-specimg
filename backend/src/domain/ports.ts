@@ -151,3 +151,27 @@ export interface SettingRepository {
   all(): Promise<Record<string, string>>;
   save(entries: Record<string, string>): Promise<void>;
 }
+
+// --------------------------------------------------------------- Archivos
+
+export interface StoredFile {
+  id: string;
+  name: string;
+  webViewLink: string | null;
+}
+
+export interface UploadFileInput {
+  name: string;
+  mimeType: string;
+  data: Buffer;
+}
+
+/**
+ * Destino de los archivos exportados (por ahora Google Drive).
+ * `configured` indica si hay credenciales; `probe` valida el acceso real.
+ */
+export interface FileStorage {
+  readonly configured: boolean;
+  probe(folderId: string): Promise<void>;
+  upload(folderId: string, input: UploadFileInput): Promise<StoredFile>;
+}

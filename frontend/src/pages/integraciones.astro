@@ -63,6 +63,13 @@ import Icon from '../components/ui/Icon.astro';
           <label class="field__label" for="drive-note">Nota interna</label>
           <textarea class="textarea" id="drive-note" maxlength="280"></textarea>
         </div>
+
+        <div class="field field--full drive-check">
+          <button type="button" class="btn btn--secondary btn--sm" id="test-drive">
+            Probar conexión
+          </button>
+          <span class="field__hint" id="drive-check">—</span>
+        </div>
       </div>
     </section>
 
@@ -134,6 +141,12 @@ import Icon from '../components/ui/Icon.astro';
     font-size: 0.86em;
   }
 
+  .drive-check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
   .steps {
     display: flex;
     flex-direction: column;
@@ -185,6 +198,8 @@ import Icon from '../components/ui/Icon.astro';
   const errorBox = document.getElementById('page-error');
   const okBox = document.getElementById('page-ok');
   const status = document.getElementById('drive-status');
+  const driveCheck = document.getElementById('drive-check');
+  const testDrive = document.getElementById('test-drive') as HTMLButtonElement | null;
 
   const enabled = document.getElementById('drive-enabled') as HTMLSelectElement | null;
   const folder = document.getElementById('drive-folder') as HTMLInputElement | null;
@@ -215,11 +230,26 @@ import Icon from '../components/ui/Icon.astro';
     };
   }
 
-  function refreshStatus(): void {
-    const configured = Boolean(enabled?.value === 'true' && folder?.value.trim());
-    if (status) {
-      status.textContent = configured ? 'Activo' : 'Sin configurar';
-      status.className = `badge ${configured ? 'badge--success' : ''}`;
+  function setBadge(ok: boolean, message?: string): void {
+    if (!status) return;
+    status.textContent = ok ? 'Conectado' : 'Sin conexión';
+    status.className = `badge ${ok ? 'badge--success' : 'badge--danger'}`;
+    status.title = message ?? '';
+    if (driveCheck) driveCheck.textContent = message ?? (ok ? 'Conexión correcta' : '—');
+  }
+
+  async function checkDrive(): Promise<void> {
+    if (testDrive) testDrive.disabled = true;
+    try {
+      const result = await api.driveStatus();
+      setBadge(result.ok, result.error);
+      if (result.ok) showOk('Google Drive responde correctamente.');
+      else showError(result.error ?? 'No se pudo conectar con Drive.');
+    } catch (error) {
+      setBadge(false, errorMessage(error));
+      showError(errorMessage(error));
+    } finally {
+      if (testDrive) testDrive.disabled = false;
     }
   }
 
@@ -230,19 +260,20 @@ import Icon from '../components/ui/Icon.astro';
       if (folder) folder.value = settings['drive.folderId'] ?? '';
       if (email) email.value = settings['drive.accountEmail'] ?? '';
       if (note) note.value = settings['drive.note'] ?? '';
-      refreshStatus();
       if (saveButton) saveButton.disabled = false;
     } catch (error) {
       showError(errorMessage(error));
     }
   }
 
+  testDrive?.addEventListener('click', () => void checkDrive());
+
   saveButton?.addEventListener('click', async () => {
     saveButton.disabled = true;
     try {
       await api.saveSettings(currentSettings());
-      refreshStatus();
       showOk('Integración guardada.');
+      await checkDrive();
     } catch (error) {
       showError(errorMessage(error));
     } finally {
@@ -250,13 +281,12 @@ import Icon from '../components/ui/Icon.astro';
     }
   });
 
-  [enabled, folder].forEach((element) => element?.addEventListener('change', refreshStatus));
-
   if (!session) {
     // AppShell redirige al login.
   } else if (!can(session, 'configurar_integraciones')) {
     showError('Solo un administrador puede configurar integraciones.');
   } else {
     await load();
+    await checkDrive();
   }
 </script>

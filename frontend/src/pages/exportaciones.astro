@@ -24,6 +24,13 @@ import Icon from '../components/ui/Icon.astro';
         <span>Seleccionar todas</span>
       </label>
 
+      <label class="select-all" id="drive-wrap">
+        <input type="checkbox" id="drive" disabled />
+        <span>Subir a Drive</span>
+      </label>
+
+      <span class="hint" id="drive-hint">Comprobando Drive…</span>
+
       <div class="field bar__format">
         <label class="field__label" for="format">Formato</label>
         <select class="select" id="format">
@@ -188,7 +195,7 @@ import Icon from '../components/ui/Icon.astro';
 
 <script>
   import type { Ficha } from '../lib/fichas';
-  import { toPng } from 'html-to-image';
+  import { toBlob } from 'html-to-image';
   import { api, errorMessage } from '../lib/api';
   import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
   import { can, loadSession } from '../lib/session';
@@ -199,6 +206,8 @@ import Icon from '../components/ui/Icon.astro';
   const selectAll = document.getElementById('select-all') as HTMLInputElement | null;
   const format = document.getElementById('format') as HTMLSelectElement | null;
   const hint = document.getElementById('selection-hint');
+  const driveInput = document.getElementById('drive') as HTMLInputElement | null;
+  const driveHint = document.getElementById('drive-hint');
   const progressCard = document.getElementById('progress-card');
   const progressText = document.getElementById('progress-text');
   const progressFill = document.getElementById('progress-fill');
@@ -208,10 +217,35 @@ import Icon from '../components/ui/Icon.astro';
 
   let fichas: Ficha[] = [];
   const selected = new Set<string>();
+  let driveReady = false;
+  let driveMessage = 'Comprobando Drive…';
 
-  // Utilidad de depuracion en desarrollo (no entra en el bundle de produccion).
-  if (import.meta.env.DEV) {
-    (window as unknown as { __toPng: typeof toPng }).__toPng = toPng;
+  function syncDriveAvailability(): void {
+    if (!driveInput) return;
+
+    const pdf = format?.value === 'pdf';
+    driveInput.disabled = !driveReady || pdf;
+    if (pdf && driveReady) driveInput.checked = false;
+
+    if (driveHint) {
+      driveHint.textContent = !driveReady
+        ? driveMessage
+        : pdf
+          ? 'Drive solo aplica a PNG'
+          : 'Drive conectado';
+    }
+  }
+
+  async function loadDrive(): Promise<void> {
+    try {
+      const status = await api.driveStatus();
+      driveReady = status.ok;
+      driveMessage = status.ok ? 'Drive conectado' : (status.error ?? 'Drive no configurado');
+    } catch {
+      driveReady = false;
+      driveMessage = 'No se pudo comprobar Drive';
+    }
+    syncDriveAvailability();
   }
 
   function showError(message: string): void {
@@ -317,27 +351,39 @@ import Icon from '../components/ui/Icon.astro';
       .toLowerCase();
   }
 
-  async function exportPng(items: Ficha[]): Promise<void> {
+  function signPngOptions() {
+    return { width: 1080, height: 1350, pixelRatio: 2, cacheBust: true } as const;
+  }
+
+  async function exportPng(items: Ficha[], toDrive: boolean): Promise<void> {
     for (const [index, ficha] of items.entries()) {
       const sheet = sheetFor(ficha);
       if (!sheet) continue;
 
-      if (progressText) progressText.textContent = `PNG ${index + 1} de ${items.length}: ${ficha.referencia}`;
-      if (progressFill) progressFill.style.width = `${Math.round(((index + 1) / items.length) * 100)}%`;
+      if (progressText) {
+        const action = toDrive ? 'Subiendo' : 'PNG';
+        progressText.textContent = `${action} ${index + 1} de ${items.length}: ${ficha.referencia}`;
+      }
+      if (progressFill) {
+        progressFill.style.width = `${Math.round(((index + 1) / items.length) * 100)}%`;
+      }
 
-      const dataUrl = await toPng(sheet, {
-        width: 1080,
-        height: 1350,
-        pixelRatio: 2,
-        cacheBust: true,
-      });
+      const blob = await toBlob(sheet, signPngOptions());
+      if (!blob) throw new Error('No se pudo generar la imagen.');
 
-      const link = document.createElement('a');
-      link.href = dataUrl;
-      link.download = `${slug(ficha.referencia)}.png`;
-      link.click();
+      const fileName = `${slug(ficha.referencia)}.png`;
 
-      // Pequena pausa para no saturar el navegador con descargas seguidas.
+      if (toDrive) {
+        await api.uploadToDrive(blob, fileName);
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
   }
@@ -361,8 +407,13 @@ import Icon from '../components/ui/Icon.astro';
         exportPdf(items);
         showOk('Se abrió la vista de impresión. Elige «Guardar como PDF».');
       } else {
-        await exportPng(items);
-        showOk('Exportación terminada.');
+        const toDrive = Boolean(driveInput?.checked && driveReady);
+        await exportPng(items, toDrive);
+        showOk(
+          toDrive
+            ? `${items.length} ficha(s) subidas a Google Drive.`
+            : 'Exportación terminada.',
+        );
       }
     } catch (error) {
       const target = (error as Event)?.target as
@@ -405,6 +456,7 @@ import Icon from '../components/ui/Icon.astro';
   } else if (!can(session, 'exportar_masivo')) {
     showError('Tu rol no puede exportar fichas.');
   } else {
-    await load();
+    format?.addEventListener('change', syncDriveAvailability);
+    await Promise.all([load(), loadDrive()]);
   }
 </script>

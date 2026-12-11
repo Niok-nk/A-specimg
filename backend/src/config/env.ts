@@ -19,7 +19,9 @@ const rawSchema = z.object({
   LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().max(24 * 60).default(15),
   TRUST_PROXY: z.string().default('false'),
   MEDIA_DIR: z.string().default('./uploads'),
-  MEDIA_MAX_MB: z.coerce.number().int().positive().max(20).default(4),
+  MEDIA_MAX_MB: z.coerce.number().int().positive().max(20).default(8),
+  /** JSON (o base64) de la cuenta de servicio de Google. Opcional. */
+  GOOGLE_SERVICE_ACCOUNT_JSON: z.string().optional(),
 });
 
 const parsed = rawSchema.safeParse(process.env);
@@ -59,6 +61,9 @@ export const config = {
   media: {
     dir: resolve(raw.MEDIA_DIR),
     maxBytes: raw.MEDIA_MAX_MB * 1024 * 1024,
+  },
+  drive: {
+    credentials: raw.GOOGLE_SERVICE_ACCOUNT_JSON,
   },
 } as const;
 

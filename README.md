@@ -141,6 +141,25 @@ Los 5 ejemplos del seed (`AIR FRYER`, `TELEVISOR`, `PARLANTE`, `VITRINA`,
 `NEVERA`) reproducen la composición de `referencias/`. El seed **no sobrescribe**
 fichas existentes.
 
+### Exportación y Google Drive
+
+- **PNG**: se rasteriza en el navegador (`html-to-image`) a 2× (2160×2700) y se
+  descarga como `referencia.png`.
+- **PDF**: abre `/imprimir?ids=…`, una página 1080×1350 por ficha; se guarda con
+  el diálogo de impresión del navegador.
+- **Drive**: la misma pantalla permite subir los PNG. Requiere:
+  1. `GOOGLE_SERVICE_ACCOUNT_JSON` en el backend (JSON crudo o base64).
+  2. La carpeta de Drive compartida con el `client_email` como Editor.
+  3. `drive.enabled=true` y `drive.folderId` guardados en Integraciones.
+
+| Endpoint | Permiso | Qué hace |
+|---|---|---|
+| `GET /api/drive/status` | `exportar_masivo` | Valida credenciales y acceso a la carpeta |
+| `POST /api/drive/upload` | `exportar_masivo` | Sube/actualiza por nombre (`referencia.png`) y devuelve el enlace |
+
+Si falta cualquier requisito, el estado responde `ok:false` con el motivo y el
+botón «Subir a Drive» queda deshabilitado (la exportación local sigue funcionando).
+
 ### Presentación (por grupo)
 
 La decoración **no es por ficha**: vive en el grupo y se aplica a todas sus

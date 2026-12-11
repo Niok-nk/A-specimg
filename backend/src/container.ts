@@ -1,6 +1,7 @@
 import { config as appConfig, type AppConfig } from './config/env.js';
 import { AuthService } from './application/auth-service.js';
 import { FichaService } from './application/ficha-service.js';
+import { DriveService } from './application/drive-service.js';
 import { GrupoService } from './application/grupo-service.js';
 import { SettingService } from './application/setting-service.js';
 import { UserService } from './application/user-service.js';
@@ -12,6 +13,7 @@ import { PrismaFichaRepository } from './infrastructure/repositories/prisma-fich
 import { PrismaGrupoRepository } from './infrastructure/repositories/prisma-grupo.repository.js';
 import { PrismaSessionRepository } from './infrastructure/repositories/prisma-session.repository.js';
 import { PrismaSettingRepository } from './infrastructure/repositories/prisma-setting.repository.js';
+import { GoogleDriveStorage } from './infrastructure/storage/google-drive.storage.js';
 import { PrismaUserRepository } from './infrastructure/repositories/prisma-user.repository.js';
 
 export interface Container {
@@ -28,6 +30,7 @@ export interface Container {
   fichaService: FichaService;
   grupoService: GrupoService;
   settingService: SettingService;
+  driveService: DriveService;
 }
 
 /**
@@ -57,6 +60,11 @@ export function createContainer(): Container {
   const fichaService = new FichaService({ fichas, audit });
   const grupoService = new GrupoService({ grupos, audit });
   const settingService = new SettingService({ settings: settingsRepo, audit });
+  const driveService = new DriveService({
+    storage: new GoogleDriveStorage(appConfig.drive.credentials),
+    settings: settingsRepo,
+    audit,
+  });
 
   return {
     config: appConfig,
@@ -72,5 +80,6 @@ export function createContainer(): Container {
     fichaService,
     grupoService,
     settingService,
+    driveService,
   };
 }
