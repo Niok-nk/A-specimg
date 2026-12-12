@@ -244,6 +244,40 @@ la cookie sigue siendo first-party.
 
 ---
 
+## Licencia
+
+Este proyecto está licenciado bajo **Creative Commons
+Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.
+El texto completo está en [`LICENSE`](./LICENSE).
+
+**Puedes:**
+
+- ✅ Usar, copiar y compartir el proyecto.
+- ✅ Modificarlo, mejorarlo y publicar tus cambios.
+
+**Con estas condiciones:**
+
+- **Atribución (BY):** debes citar al autor original (**Niok-nk**) e indicar los
+  cambios realizados, enlazando a la licencia.
+- **NoComercial (NC):** no se permite uso comercial (venderlo, cobrar por
+  acceso o integrarlo en un producto/servicio que genere ingresos).
+- **CompartirIgual (SA):** los *forks* y trabajos derivados que se distribuyan
+  deben mantener exactamente esta misma licencia **CC BY-NC-SA 4.0**; no se
+  puede cerrar el código ni quitar la restricción no comercial.
+
+> ⚠️ **No es una licencia de código abierto (OSI).** Al restringir el uso
+> comercial no cumple la definición de *Open Source*; el código es visible y
+> modificable, pero no libre para explotación comercial. Creative Commons
+> recomienda licencias específicas de software cuando el código es el núcleo del
+> producto.
+
+**Resumen y texto legal:**
+<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+
+> Nota: esto describe la licencia del proyecto, no constituye asesoría jurídica.
+
+---
+
 ## Próximas fases
 
 1. Motor de render PNG/PDF (Satori + resvg) y exportación individual.
