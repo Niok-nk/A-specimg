@@ -232,15 +232,67 @@ correr `pnpm db:seed` sincroniza la matriz. `admin` es el único rol protegido.
 
 ## Despliegue
 
-**Backend (Render):** root `backend`, build `pnpm install && pnpm db:push && pnpm build`,
-start `node dist/index.js`. Variables: `DATABASE_URL` (MySQL), `COOKIE_SECRET`,
-`APP_ORIGINS=https://tu-app.vercel.app`, `NODE_ENV=production`, `TRUST_PROXY=true`.
-Ejecuta `pnpm db:seed` una vez tras el primer deploy.
+Esquema recomendado: **frontend en Vercel** (estático) + **backend en Hostinger**
+(Node.js, proceso persistente) + **MySQL de Hostinger**.
 
-**Frontend (Vercel):** root `frontend`, build `pnpm build`, output `dist`.
-Edita `frontend/vercel.json` y reemplaza `https://specimg-api.onrender.com` por la
-URL real del servicio en Render. El rewrite hace que `/api/*` sea same-origin, así
-la cookie sigue siendo first-party.
+### 1. Backend en Hostinger (Node.js)
+
+Hostinger soporta **Fastify** y **Node 22/24**, así que corre tal cual.
+
+- **Archivos:** sube el contenido de `backend/` (o clona el repo y apunta el
+  directorio de la app a `backend`).
+- **Instalación:** `pnpm install` **con devDependencies** (hacen falta `prisma`
+  y `typescript` para compilar). Si el panel define `NODE_ENV=production` antes
+  de instalar, usa `pnpm install --prod=false` o ejecuta el build primero.
+- **Build:** `pnpm build` → genera `schema.prisma` según `DATABASE_URL`,
+  ejecuta `prisma generate` y compila a `dist/`.
+- **Startup file:** `dist/index.js`.
+- **Variables de entorno** (panel de Hostinger):
+
+  ```env
+  NODE_ENV=production
+  PORT=<el que asigne Hostinger; si no, 3000>
+  DATABASE_URL=mysql://usuario:clave@localhost:3306/basededatos
+  COOKIE_SECRET=<32+ caracteres aleatorios>
+  APP_ORIGINS=https://tu-app.vercel.app
+  TRUST_PROXY=true
+  MEDIA_DIR=/home/USUARIO/domains/tudominio.com/media
+  MEDIA_MAX_MB=8
+  GOOGLE_SERVICE_ACCOUNT_JSON=<json de la cuenta de servicio, opcional>
+  ```
+
+  `MEDIA_DIR` debe ser una **ruta absoluta fuera del directorio de la app**:
+  así las imágenes subidas sobreviven a los redeploys. Crea la carpeta y dale
+  permisos de escritura.
+
+- **Primera puesta en marcha** (por SSH/Terminal del panel):
+  ```bash
+  pnpm db:generate
+  npx prisma db push        # crea/actualiza las tablas en MySQL
+  pnpm db:seed              # 3 roles, admin inicial y fichas de ejemplo
+  ```
+  Guarda la clave que imprime el seed (o define `SEED_ADMIN_PASSWORD` antes).
+
+- El backend escucha en `0.0.0.0` y lee `PORT`, que es lo que espera el proxy de
+  Hostinger. No hace falta ningún adaptador: es un Fastify normal.
+
+### 2. Frontend en Vercel
+
+- Root directory: `frontend` · Build: `pnpm build` · Output: `dist`.
+- Edita `frontend/vercel.json` y reemplaza el destino del rewrite por tu dominio
+  real del backend:
+  ```json
+  { "source": "/api/:path*", "destination": "https://api.tudominio.com/api/:path*" }
+  ```
+- El rewrite hace que `/api/*` sea **same-origin**: la cookie `HttpOnly`
+  (`__Host-specimg_session` en producción) queda first-party y `SameSite=Lax`
+  funciona sin CORS.
+
+### Alternativa
+
+Render (free) sigue sirviendo como backend, pero se duerme por inactividad y su
+disco es efímero (las imágenes subidas se pierden). Hostinger evita ambos
+problemas porque el proceso y el disco son persistentes.
 
 ---
 
