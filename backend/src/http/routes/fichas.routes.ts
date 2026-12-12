@@ -124,7 +124,11 @@ export function fichasRoutes(fichas: FichaService, authorizer: Authorizer): Fast
     // Importacion masiva (cuerpo mas grande que el resto de la API).
     app.post(
       '/fichas/import',
-      { ...canImport, bodyLimit: 5 * 1024 * 1024 },
+      {
+        ...canImport,
+        bodyLimit: 5 * 1024 * 1024,
+        config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      },
       async (request) => {
         const { rows } = parseInput(importSchema, request.body);
         return fichas.importMany(request.user!.id, rows);

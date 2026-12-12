@@ -110,6 +110,7 @@ export class GoogleDriveStorage implements FileStorage {
         ...(init.headers ?? {}),
       },
       body: init.body ? new Uint8Array(init.body) : undefined,
+      signal: AbortSignal.timeout(20_000),
     });
 
     if (!response.ok) {
@@ -137,6 +138,7 @@ export class GoogleDriveStorage implements FileStorage {
         grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
         assertion,
       }),
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!response.ok) {

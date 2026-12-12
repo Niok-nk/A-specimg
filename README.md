@@ -228,6 +228,19 @@ correr `pnpm db:seed` sincroniza la matriz. `admin` es el único rol protegido.
 - Cabeceras de seguridad en Vercel (`vercel.json`) y Helmet en la API.
 - Deshabilitar el último admin está bloqueado; nadie puede auto-desactivarse.
 
+### Avisos de dependencias (pendientes)
+
+`pnpm audit` reporta avisos en dependencias de **build**, no en el runtime:
+
+- **`astro@6` (crítico)**: RCE en el servicio de imágenes (AVIF). Corregido en
+  `astro >= 7.2.8`, que exige **Node >= 22.23.4**. Requiere actualizar Node y
+  Astro a la vez; mientras tanto el proyecto no usa el optimizador de imágenes
+  con archivos de usuario (las imágenes se sirven tal cual).
+- **`@prisma/config` (CLI)**: `effect` y `deepmerge-ts` transitivos. Afectan a
+  la CLI de Prisma, no al cliente en tiempo de ejecución.
+
+`pnpm audit --audit-level=high` corre en CI como reporte (`continue-on-error`).
+
 ---
 
 ## Despliegue

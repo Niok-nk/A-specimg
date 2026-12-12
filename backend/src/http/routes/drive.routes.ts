@@ -16,7 +16,11 @@ export function driveRoutes(drive: DriveService, authorizer: Authorizer): Fastif
     // El PNG se genera en el navegador; aqui solo se reenvia a Drive.
     app.post(
       '/drive/upload',
-      { ...canExport, bodyLimit: 8 * 1024 * 1024 },
+      {
+        ...canExport,
+        bodyLimit: 8 * 1024 * 1024,
+        config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      },
       async (request, reply) => {
         const upload = await request.file();
         if (!upload) throw new ValidationError('Adjunta el archivo a subir.');

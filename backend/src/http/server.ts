@@ -45,7 +45,10 @@ export async function buildServer(container: Container): Promise<FastifyInstance
     limits: { fileSize: config.media.maxBytes, files: 1 },
   });
   await app.register(rateLimit, {
-    global: false,
+    // Limite global suave; las rutas sensibles (login, import, upload) lo bajan.
+    global: true,
+    max: 300,
+    timeWindow: '1 minute',
     errorResponseBuilder: (_request, context) => ({
       error: {
         code: 'rate_limited',

@@ -46,6 +46,34 @@ jobs:
               - 'backend/**'
               - '.github/workflows/deploy.yml'
 
+  # ------------------------------------------------ Seguridad y suministro
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Bloquea el PR si se sube un secreto (imagen oficial de gitleaks).
+      - name: Escaneo de secretos (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source /repo --no-banner --redact --verbose
+
+      # Reporte de vulnerabilidades. No bloquea todavia: hay avisos conocidos
+      # en dependencias de build (Astro 6 / @prisma/config) pendientes de
+      # actualizar junto con Node 22.23+.
+      - name: Auditoria de dependencias
+        continue-on-error: true
+        run: |
+          cd backend && pnpm install --frozen-lockfile
+          pnpm audit --audit-level=high || true
+          cd ../frontend && pnpm install --frozen-lockfile
+          pnpm audit --audit-level=high || true
+
   # ------------------------------------------------------------------ CI
   ci-backend:
     needs: changes
