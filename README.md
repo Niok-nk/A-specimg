@@ -4,8 +4,8 @@ Plataforma interna para **diseñar, mantener y exportar fichas técnicas de prod
 (~500 fichas) con exportación a PNG/PDF y actualización masiva por CSV.
 
 Esta etapa entrega la **base del sistema**: identidad propia, sesiones en servidor,
-roles/permisos (RBAC) y administración de usuarios, con el sistema de diseño ya
-alineado a las fichas de referencia (`referencias/`).
+roles/permisos (RBAC), biblioteca de fichas con editor visual, importación CSV,
+exportación PNG/PDF y biblioteca de assets.
 
 ---
 
@@ -45,9 +45,6 @@ alineado a las fichas de referencia (`referencias/`).
 │     ├─ infrastructure/     # Prisma: repositorios, resolver de permisos, auditoría
 │     ├─ http/               # plugin auth (deny-by-default), guards, rutas
 │     └─ container.ts        # composición de dependencias
-│
-├─ docs/                     # plan de implementación
-└─ referencias/              # fichas de diseño (fuente visual)
 ```
 
 **Regla de dependencias:** `http → application → domain`; `infrastructure`
@@ -138,8 +135,8 @@ tres zonas de bloques: `left`, `right` y `bottom`.
   *Subir PNG*) o una URL http(s)/data. Sin imagen se dibuja un marco de reserva.
 
 Los 5 ejemplos del seed (`AIR FRYER`, `TELEVISOR`, `PARLANTE`, `VITRINA`,
-`NEVERA`) reproducen la composición de `referencias/`. El seed **no sobrescribe**
-fichas existentes.
+`NEVERA`) reproducen la composición de las fichas de diseño. El seed **no
+sobrescribe** fichas existentes.
 
 ### Exportación y Google Drive
 

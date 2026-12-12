@@ -105,3 +105,9 @@ desktop.ini
 
 
 .referencias/
+
+# =========================================================
+# Material de trabajo local (no se versiona)
+# =========================================================
+/docs/
+/referencias/
