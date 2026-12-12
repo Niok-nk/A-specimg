@@ -62,6 +62,11 @@ import Icon from '../components/ui/Icon.astro';
     <span>Prueba con otra búsqueda o crea una ficha.</span>
   </p>
 
+  <div class="more" id="more" hidden>
+    <button type="button" class="btn btn--secondary" id="load-more">Cargar más fichas</button>
+    <span class="more__info" id="more-info"></span>
+  </div>
+
   <FichaTemplate />
 
   <!-- ---------------------------------------------------------- Ficha -->
@@ -335,6 +340,19 @@ import Icon from '../components/ui/Icon.astro';
   .quick-action__text span {
     font-size: var(--text-xs);
     color: var(--color-text-soft);
+  }
+
+  .more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+  }
+
+  .more__info {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
 
   /* ------------------------------------------------------------- Grupo */
@@ -724,6 +742,7 @@ import Icon from '../components/ui/Icon.astro';
   const pageError = document.getElementById('page-error');
 
   let fichas: Ficha[] = [];
+  let totalFichas = 0;
   let grupos: FichaGrupo[] = [];
   let canEdit = false;
 
@@ -930,18 +949,48 @@ import Icon from '../components/ui/Icon.astro';
   async function load(): Promise<void> {
     try {
       const [fichasResponse, gruposResponse] = await Promise.all([
-        api.listFichas({ limit: 100 }),
+        api.listFichas({ limit: 100, offset: 0 }),
         api.listGrupos(),
       ]);
       fichas = fichasResponse.items;
+      totalFichas = fichasResponse.total;
       grupos = [...gruposResponse.grupos].sort((a, b) => a.position - b.position);
       fillGroupOptions();
       render();
+      updateMore();
     } catch (error) {
       board?.replaceChildren();
       showError(errorMessage(error));
     }
   }
+
+  function updateMore(): void {
+    const more = document.getElementById('more');
+    const info = document.getElementById('more-info');
+    if (more) more.hidden = fichas.length >= totalFichas;
+    if (info) info.textContent = `${fichas.length} de ${totalFichas} fichas cargadas`;
+  }
+
+  async function loadMore(): Promise<void> {
+    const button = document.getElementById('load-more') as HTMLButtonElement | null;
+    if (button) button.disabled = true;
+    clearError();
+
+    try {
+      const response = await api.listFichas({ limit: 100, offset: fichas.length });
+      const known = new Set(fichas.map((ficha) => ficha.id));
+      fichas = [...fichas, ...response.items.filter((ficha) => !known.has(ficha.id))];
+      totalFichas = response.total;
+      render();
+      updateMore();
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  document.getElementById('load-more')?.addEventListener('click', () => void loadMore());
 
   // ------------------------------------------------------------- Mover
   async function moveFicha(fichaId: string, grupoId: string | null): Promise<void> {

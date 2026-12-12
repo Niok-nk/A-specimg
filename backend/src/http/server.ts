@@ -102,7 +102,11 @@ export async function buildServer(container: Container): Promise<FastifyInstance
   await app.register(fichasRoutes(container.fichaService, container.authorizer), { prefix: '/api' });
   await app.register(gruposRoutes(container.grupoService, container.authorizer), { prefix: '/api' });
   await app.register(
-    mediaRoutes(container.authorizer, { dir: config.media.dir, maxBytes: config.media.maxBytes }),
+    mediaRoutes(container.authorizer, {
+      dir: config.media.dir,
+      maxBytes: config.media.maxBytes,
+      prisma: container.prisma,
+    }),
     { prefix: '/api' },
   );
   await app.register(metaRoutes(container.authorizer), { prefix: '/api' });

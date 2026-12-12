@@ -251,8 +251,9 @@ export const api = {
     return request<{ media: MediaFile[] }>('/media');
   },
 
-  deleteMedia(file: string): Promise<null> {
-    return request<null>(`/media/${encodeURIComponent(file)}`, { method: 'DELETE' });
+  deleteMedia(file: string, force = false): Promise<null> {
+    const suffix = force ? '?force=true' : '';
+    return request<null>(`/media/${encodeURIComponent(file)}${suffix}`, { method: 'DELETE' });
   },
 
   // --------------------------------------------------------- Integraciones

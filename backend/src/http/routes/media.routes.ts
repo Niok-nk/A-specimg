@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
+import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 
 import type { Authorizer } from '../../domain/authorizer.js';
-import { NotFoundError, ValidationError } from '../../domain/errors.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../domain/errors.js';
 import { requirePermission } from '../middleware/require-permission.js';
 
 const FILE_NAME = /^[a-f0-9]{64}\.(svg|webp|png|jpg)$/;
@@ -36,6 +37,7 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 export interface MediaOptions {
   dir: string;
   maxBytes: number;
+  prisma: PrismaClient;
 }
 
 export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): FastifyPluginAsync {
@@ -146,6 +148,26 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
         const { file } = request.params as { file: string };
         if (!FILE_NAME.test(file)) {
           throw new NotFoundError('media_not_found', 'Archivo no encontrado.');
+        }
+
+        const url = `/api/media/${file}`;
+        const force = (request.query as { force?: string }).force === 'true';
+
+        // Evita dejar fichas o grupos apuntando a un archivo inexistente.
+        if (!force) {
+          const [fichas, grupos] = await Promise.all([
+            options.prisma.ficha.count({ where: { productoUrl: url } }),
+            options.prisma.fichaGrupo.count({
+              where: { OR: [{ headerUrl: url }, { footerUrl: url }, { fondoUrl: url }] },
+            }),
+          ]);
+
+          if (fichas + grupos > 0) {
+            throw new ConflictError(
+              'media_in_use',
+              `El archivo se usa en ${fichas} ficha(s) y ${grupos} grupo(s).`,
+            );
+          }
         }
 
         try {

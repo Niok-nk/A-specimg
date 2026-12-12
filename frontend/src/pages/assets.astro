@@ -202,7 +202,7 @@ import { FICHA_ICONS } from '../lib/iconos';
 </style>
 
 <script>
-  import { api, errorMessage, type MediaFile } from '../lib/api';
+  import { ApiError, api, errorMessage, type MediaFile } from '../lib/api';
   import { loadSession } from '../lib/session';
 
   const grid = document.getElementById('asset-grid');
@@ -281,14 +281,29 @@ import { FICHA_ICONS } from '../lib/iconos';
     const remove = el('button', 'btn btn--ghost btn--sm', 'Eliminar');
     remove.type = 'button';
     remove.addEventListener('click', async () => {
-      if (!window.confirm('¿Eliminar este archivo? Las fichas que lo usen quedarán sin imagen.')) {
-        return;
-      }
+      if (!window.confirm('¿Eliminar este archivo?')) return;
+
       try {
         await api.deleteMedia(item.file);
         card.remove();
         showOk('Archivo eliminado.');
       } catch (error) {
+        if (error instanceof ApiError && error.code === 'media_in_use') {
+          const forced = window.confirm(
+            `${error.message}\n\nSi lo eliminas, esas fichas quedarán sin imagen. ¿Continuar?`,
+          );
+          if (!forced) return;
+
+          try {
+            await api.deleteMedia(item.file, true);
+            card.remove();
+            showOk('Archivo eliminado (las fichas quedaron sin imagen).');
+          } catch (forcedError) {
+            showError(errorMessage(forcedError));
+          }
+          return;
+        }
+
         showError(errorMessage(error));
       }
     });

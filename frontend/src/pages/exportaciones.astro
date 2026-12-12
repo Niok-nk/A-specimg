@@ -48,6 +48,11 @@ import Icon from '../components/ui/Icon.astro';
     <div class="skeleton" style="height:120px;border-radius:14px"></div>
   </div>
 
+  <div class="more" id="more" hidden>
+    <button type="button" class="btn btn--secondary" id="load-more">Cargar más fichas</button>
+    <span class="more__info" id="more-info"></span>
+  </div>
+
   <section class="card progress" id="progress-card" hidden>
     <div class="card__body">
       <p class="hint" id="progress-text">Exportando…</p>
@@ -113,6 +118,19 @@ import Icon from '../components/ui/Icon.astro';
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: var(--space-3);
+  }
+
+  .more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+  }
+
+  .more__info {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
 
   :global(.pick) {
@@ -216,6 +234,7 @@ import Icon from '../components/ui/Icon.astro';
   const okBox = document.getElementById('page-ok');
 
   let fichas: Ficha[] = [];
+  let totalFichas = 0;
   const selected = new Set<string>();
   let driveReady = false;
   let driveMessage = 'Comprobando Drive…';
@@ -316,15 +335,45 @@ import Icon from '../components/ui/Icon.astro';
   async function load(): Promise<void> {
     if (!grid) return;
     try {
-      const response = await api.listFichas({ limit: 100 });
+      const response = await api.listFichas({ limit: 100, offset: 0 });
       fichas = response.items;
+      totalFichas = response.total;
       grid.replaceChildren(...fichas.map(buildPick));
       updateSelection();
+      updateMore();
     } catch (error) {
       grid.replaceChildren();
       showError(errorMessage(error));
     }
   }
+
+  function updateMore(): void {
+    const more = document.getElementById('more');
+    const info = document.getElementById('more-info');
+    if (more) more.hidden = fichas.length >= totalFichas;
+    if (info) info.textContent = `${fichas.length} de ${totalFichas} fichas`;
+  }
+
+  async function loadMore(): Promise<void> {
+    const button = document.getElementById('load-more') as HTMLButtonElement | null;
+    if (button) button.disabled = true;
+
+    try {
+      const response = await api.listFichas({ limit: 100, offset: fichas.length });
+      const known = new Set(fichas.map((ficha) => ficha.id));
+      fichas = [...fichas, ...response.items.filter((ficha) => !known.has(ficha.id))];
+      totalFichas = response.total;
+      grid?.replaceChildren(...fichas.map(buildPick));
+      updateSelection();
+      updateMore();
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  document.getElementById('load-more')?.addEventListener('click', () => void loadMore());
 
   function sheetFor(ficha: Ficha): HTMLElement | null {
     if (!stage) return null;

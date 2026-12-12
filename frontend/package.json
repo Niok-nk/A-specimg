@@ -10,7 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "logo": "node scripts/extract-logo.mjs"
+    "logo": "node scripts/extract-logo.mjs",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",

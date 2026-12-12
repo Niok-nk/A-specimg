@@ -39,11 +39,27 @@ const modules: ModuleCard[] = [
     ready: true,
   },
   {
+    title: 'Assets e iconos',
+    description: 'Biblioteca de imágenes y los iconos disponibles para las fichas.',
+    icon: 'image',
+    href: '/assets',
+    permission: 'gestionar_assets',
+    ready: true,
+  },
+  {
     title: 'Usuarios',
     description: 'Altas, roles y estado de acceso del equipo.',
     icon: 'users',
     href: '/usuarios',
     permission: 'gestionar_usuarios',
+    ready: true,
+  },
+  {
+    title: 'Integraciones',
+    description: 'Google Drive para las exportaciones y credenciales del servicio.',
+    icon: 'sliders',
+    href: '/integraciones',
+    permission: 'configurar_integraciones',
     ready: true,
   },
 ];
@@ -53,8 +69,8 @@ const roadmap = [
   { label: 'Roles y permisos (3 roles)', done: true },
   { label: 'Administración de usuarios', done: true },
   { label: 'Modelo y editor de fichas', done: true },
-  { label: 'Importación masiva por CSV', done: false },
-  { label: 'Exportación PNG/PDF + Drive', done: false },
+  { label: 'Importación masiva por CSV', done: true },
+  { label: 'Exportación PNG/PDF + Drive', done: true },
 ];
 ---
 
@@ -64,8 +80,8 @@ const roadmap = [
       <p class="eyebrow">Sesión activa</p>
       <h2 class="hero__title">Hola, <span data-user-name>…</span></h2>
       <p class="hero__lead">
-        La base está lista: identidad propia, sesiones en servidor y permisos por rol.
-        El siguiente paso es el modelo de fichas y su editor visual.
+        Identidad, fichas, importación CSV, exportación, assets y grupos ya están operativos.
+        Falta cargar las credenciales de Google Drive para subir las exportaciones.
       </p>
     </div>
     <a class="btn btn--secondary" href="/usuarios" data-permission="gestionar_usuarios" hidden>
