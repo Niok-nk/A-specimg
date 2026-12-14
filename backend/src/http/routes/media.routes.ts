@@ -44,7 +44,10 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
   return async (app) => {
     app.post(
       '/media',
-      { preHandler: requirePermission(authorizer, 'gestionar_assets') },
+      {
+        preHandler: requirePermission(authorizer, 'gestionar_assets'),
+        config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      },
       async (request, reply) => {
         const upload = await request.file();
         if (!upload) throw new ValidationError('Adjunta un archivo.');

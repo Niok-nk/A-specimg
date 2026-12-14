@@ -108,10 +108,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  login(identifier: string, password: string): Promise<MeResponse> {
+  login(identifier: string, password: string, website = ''): Promise<MeResponse> {
     return request<MeResponse>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier, password, ...(website ? { website } : {}) }),
     });
   },
 

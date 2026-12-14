@@ -3,12 +3,15 @@ import { z } from 'zod';
 
 import type { AuthService } from '../../application/auth-service.js';
 import type { AppConfig } from '../../config/env.js';
+import { UnauthorizedError } from '../../domain/errors.js';
 import { clearSessionCookieOptions, sessionCookieOptions } from '../lib/cookies.js';
 import { parseInput } from '../lib/validation.js';
 
 const loginSchema = z.strictObject({
   identifier: z.string().trim().min(1, 'Escribe tu usuario o correo.').max(120),
   password: z.string().min(1, 'Escribe tu clave.').max(200),
+  /** Campo trampa (oculto en el formulario): los bots lo rellenan. */
+  website: z.string().max(200).optional(),
 });
 
 /** Rutas publicas de identidad (rate limit + auditoria). */
@@ -19,6 +22,11 @@ export function authRoutes(auth: AuthService, config: AppConfig): FastifyPluginA
       { config: { public: true, rateLimit: { max: 10, timeWindow: '1 minute' } } },
       async (request, reply) => {
         const body = parseInput(loginSchema, request.body);
+
+        if (body.website?.trim()) {
+          request.log.warn({ audit: 'login.honeypot', ip: request.ip }, 'login_honeypot');
+          throw new UnauthorizedError('invalid_credentials', 'Usuario o clave incorrectos.');
+        }
 
         const result = await auth.login({
           identifier: body.identifier,

@@ -1107,7 +1107,10 @@ import Icon from '../components/ui/Icon.astro';
     if (library) {
       preview.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${library.svg}</svg>`;
     } else if (ref.url) {
-      preview.innerHTML = `<img src="${ref.url}" alt="" />`;
+      const image = el('img') as HTMLImageElement;
+      image.src = ref.url;
+      image.alt = '';
+      preview.append(image);
     }
 
     const label = el('input', 'input icon-chip__label');

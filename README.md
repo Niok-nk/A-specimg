@@ -213,21 +213,29 @@ correr `pnpm db:seed` sincroniza la matriz. `admin` es el único rol protegido.
 
 - Claves con **scrypt** (`N=2^15, r=8, p=1`), nunca MD5; política de 12+
   caracteres y re-hash transparente si cambian los parámetros.
-- **Sesión opaca** en base (32 bytes hex) con cookie `HttpOnly`, `SameSite=Lax`,
-  `Secure` y prefijo `__Host-` en producción. No hay JWT.
+- **Sesión opaca**: en la cookie va un token de 32 bytes hex y en la tabla
+  `Session` solo su **SHA-256**. Cookie `HttpOnly`, `SameSite=Lax`, `Secure` y
+  prefijo `__Host-` en producción. No hay JWT.
 - **Deny by default**: todo endpoint exige sesión salvo allowlist explícita
   (`/health`, `/auth/login`, `/auth/logout`).
 - **RBAC** con `Authorizer` puro y `PermissionResolver` sin caché (un cambio de
   rol aplica en la siguiente petición).
-- Bloqueo temporal de cuenta tras 5 intentos fallidos + rate limit de login.
+- Bloqueo temporal de cuenta tras 5 intentos fallidos + rate limit de login
+  (10/min, 300/min global) y **campo trampa** (honeypot) anti-bots en el login.
 - **CSRF**: `SameSite=Lax` + validación de `Origin` en métodos que mutan estado.
 - Bloquea manipulación de campos con zod estricto (sin `default` en updates
   parciales, para no resetear lo no enviado).
-- Subidas restringidas: SVG/WebP por *magic bytes*, límite de tamaño, SVG
-  saneado (sin scripts ni referencias externas) y servido con CSP restrictiva.
-- Nunca se devuelve `passwordHash`; el hash no sale de la base.
+- Subidas restringidas: SVG/WebP/PNG/JPG por *magic bytes*, límite de tamaño,
+  SVG saneado (sin scripts ni referencias externas), servido con CSP restrictiva
+  y rate limit propio. Subida a Drive con tipo y *magic bytes* verificados.
+- URLs de imagen validadas (sin comillas, espacios ni controles) y el editor
+  construye el DOM con APIs seguras (sin `innerHTML` con datos del usuario).
+- Las respuestas JSON de la API llevan `Cache-Control: no-store`.
+- Nunca se devuelve `passwordHash`; el hash no sale de la base. Las claves de
+  Google viven solo en variables de entorno del servidor.
 - Desactivar un usuario o cambiarle la clave **borra sus sesiones**.
-- Auditoría de `login`, `login_failed`, `logout`, `user_create`, `user_update`.
+- Auditoría de `login`, `login_failed`, `logout`, `user_create`, `user_update`
+  y de accesos denegados (`authz.denied`).
 - Consultas lentas (>200 ms) registradas vía eventos de Prisma.
 - Cabeceras de seguridad en Vercel (`vercel.json`) y Helmet en la API.
 - Deshabilitar el último admin está bloqueado; nadie puede auto-desactivarse.

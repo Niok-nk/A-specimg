@@ -73,6 +73,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </div>
         </div>
 
+        <!-- Campo trampa: invisible para personas, los bots lo rellenan. -->
+        <div class="auth__trap" aria-hidden="true">
+          <label for="website">No completes este campo</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
         <button class="btn btn--block auth__submit" id="submit" type="submit">
           <span class="auth__submit-label">Entrar</span>
         </button>
@@ -299,6 +305,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       padding: var(--space-6) var(--space-4) var(--space-10);
     }
   }
+
+  /* Campo trampa anti-bots: fuera de la vista pero presente en el DOM. */
+  .auth__trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
 </style>
 
 <script>
@@ -311,6 +326,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const submit = document.getElementById('submit') as HTMLButtonElement | null;
   const errorBox = document.getElementById('login-error') as HTMLElement | null;
   const toggle = document.getElementById('toggle-password') as HTMLButtonElement | null;
+  const website = document.getElementById('website') as HTMLInputElement | null;
 
   /** Solo rutas internas: evita redirecciones abiertas con ?next=. */
   function nextTarget(): string {
@@ -360,7 +376,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
     setBusy(true);
     try {
-      await api.login(identifier.value.trim(), password.value);
+      await api.login(identifier.value.trim(), password.value, website?.value ?? '');
       clearSession();
       window.location.assign(nextTarget());
     } catch (error) {

@@ -57,6 +57,16 @@ export async function buildServer(container: Container): Promise<FastifyInstance
     }),
   });
 
+  // Las respuestas JSON de la API no deben quedar en caches intermedias.
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (!request.url.startsWith('/api/') || reply.hasHeader('cache-control')) return payload;
+    const contentType = reply.getHeader('content-type');
+    if (typeof contentType === 'string' && contentType.includes('application/json')) {
+      reply.header('cache-control', 'no-store');
+    }
+    return payload;
+  });
+
   registerOriginGuard(app, config);
   registerAuth(app, container.auth, config);
 
