@@ -172,7 +172,7 @@ jobs:
       # node_modules, dist y uploads NO se suben: se generan en el servidor.
       - name: Subir código por FTP
         if: ${{ vars.DEPLOY_METHOD != 'ssh' }}
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
