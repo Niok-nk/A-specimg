@@ -112,3 +112,5 @@ desktop.ini
 /docs/
 /referencias/
 /DEPLOY.md
+# Artefactos de despliegue (zips, builds locales)
+/deploy/
