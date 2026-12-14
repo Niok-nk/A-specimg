@@ -13,12 +13,16 @@ exportación PNG/PDF y biblioteca de assets.
 
 | Capa | Tecnología | Despliegue |
 |---|---|---|
-| Frontend | Astro 6 (estático) + TypeScript | Vercel (free) |
+| Frontend | Astro 7 (estático) + TypeScript | Vercel (free) |
 | Backend | Node 22 + Fastify 5 + TypeScript | Render (free) |
 | Base de datos | SQLite (local) · MySQL/Hostinger (producción) vía Prisma | — |
 | Sesiones | Cookie HttpOnly + fila opaca en base (sin JWT) | — |
 
-> ⚠️ **Node ≥ 22.12.0** (lo exige Astro 6). Verifica con `node -v`.
+> ⚠️ **Node ≥ 22.23.4** (lo exige Astro 7). Verifica con `node -v`.
+> En Windows con un Node anterior, `pnpm dev` / `pnpm build` usan
+> `frontend/scripts/astro.mjs`, que busca un Node compatible en `ASTRO_NODE`,
+> el instalado por `pnpm env use --global 22.23.5` o el portátil de
+> `%LOCALAPPDATA%\nodejs\22.23.5`.
 
 ---
 
@@ -228,16 +232,13 @@ correr `pnpm db:seed` sincroniza la matriz. `admin` es el único rol protegido.
 - Cabeceras de seguridad en Vercel (`vercel.json`) y Helmet en la API.
 - Deshabilitar el último admin está bloqueado; nadie puede auto-desactivarse.
 
-### Avisos de dependencias (pendientes)
+### Avisos de dependencias
 
-`pnpm audit` reporta avisos en dependencias de **build**, no en el runtime:
-
-- **`astro@6` (crítico)**: RCE en el servicio de imágenes (AVIF). Corregido en
-  `astro >= 7.2.8`, que exige **Node >= 22.23.4**. Requiere actualizar Node y
-  Astro a la vez; mientras tanto el proyecto no usa el optimizador de imágenes
-  con archivos de usuario (las imágenes se sirven tal cual).
-- **`@prisma/config` (CLI)**: `effect` y `deepmerge-ts` transitivos. Afectan a
-  la CLI de Prisma, no al cliente en tiempo de ejecución.
+- **Frontend**: `astro@7.4.x` corrige el aviso crítico de Astro 6 (RCE vía AVIF,
+  `>= 7.2.8`). Quedan 3 avisos **moderados**; `pnpm audit --audit-level=high` pasa.
+- **Backend**: `@prisma/config` (CLI) arrastra `effect` y `deepmerge-ts`
+  transitivos con avisos altos sin versión corregida aguas arriba. Afectan a la
+  CLI de Prisma, no al cliente en tiempo de ejecución.
 
 `pnpm audit --audit-level=high` corre en CI como reporte (`continue-on-error`).
 

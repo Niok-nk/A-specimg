@@ -92,7 +92,7 @@ jobs:
           version: 11
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.23.5
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - name: Instalar dependencias
@@ -118,7 +118,7 @@ jobs:
           version: 11
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.23.5
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Instalar dependencias
@@ -147,7 +147,7 @@ jobs:
           version: 11
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.23.5
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Instalar dependencias
