@@ -28,6 +28,9 @@ try {
   // .env opcional
 }
 
+// Hostinger (CloudLinux) limita hilos de Tokio: evita "PANIC: timer has gone away".
+process.env.TOKIO_WORKER_THREADS ??= '1';
+
 const prisma = new PrismaClient();
 
 async function seedRolesAndPermissions(): Promise<void> {

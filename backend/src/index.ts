@@ -1,3 +1,5 @@
+import './bootstrap-env.js';
+
 import { createContainer } from './container.js';
 import { buildServer } from './http/server.js';
 

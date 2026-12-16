@@ -9,6 +9,8 @@ const SLOW_QUERY_MS = 200;
  * `warn`, cumpliendo el punto "monitoriza consultas de DB" del checklist.
  */
 export function createPrismaClient(): PrismaClient {
+  process.env.TOKIO_WORKER_THREADS ??= '1';
+
   const prisma = new PrismaClient({
     log: [
       { emit: 'event', level: 'query' },
