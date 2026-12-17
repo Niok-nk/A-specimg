@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 
 import type { Container } from '../container.js';
 import { AppError } from '../domain/errors.js';
+import { edgeIp } from './lib/client-ip.js';
 import { registerAuth } from './plugins/auth.js';
 import { registerOriginGuard } from './plugins/origin-guard.js';
 import { authRoutes } from './routes/auth.routes.js';
@@ -49,6 +50,8 @@ export async function buildServer(container: Container): Promise<FastifyInstance
     global: true,
     max: 300,
     timeWindow: '1 minute',
+    // No usar request.ip: confia en X-Forwarded-For (falsificable en acceso directo).
+    keyGenerator: (request) => edgeIp(request),
     errorResponseBuilder: (_request, context) => ({
       error: {
         code: 'rate_limited',

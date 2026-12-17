@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AuthService } from '../../application/auth-service.js';
 import type { AppConfig } from '../../config/env.js';
 import { UnauthorizedError } from '../../domain/errors.js';
+import { loginRateKey } from '../lib/client-ip.js';
 import { clearSessionCookieOptions, sessionCookieOptions } from '../lib/cookies.js';
 import { parseInput } from '../lib/validation.js';
 
@@ -19,7 +20,18 @@ export function authRoutes(auth: AuthService, config: AppConfig): FastifyPluginA
   return async (app) => {
     app.post(
       '/auth/login',
-      { config: { public: true, rateLimit: { max: 10, timeWindow: '1 minute' } } },
+      {
+        config: {
+          public: true,
+          rateLimit: {
+            max: 10,
+            timeWindow: '1 minute',
+            // El body ya esta parseado: limite por cuenta (independiente de la IP).
+            hook: 'preValidation',
+            keyGenerator: (request) => loginRateKey(request),
+          },
+        },
+      },
       async (request, reply) => {
         const body = parseInput(loginSchema, request.body);
 
