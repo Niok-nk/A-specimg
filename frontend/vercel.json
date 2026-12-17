@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://api.tudominio.com/api/:path*"
+      "destination": "https://fichas-api.jlc-electronics.com/api/:path*"
     }
   ],
   "headers": [
