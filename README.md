@@ -323,8 +323,11 @@ Workflow: `.github/workflows/deploy.yml` (push/PR a `main`, solo CI; no desplieg
 
 - **Frontend**: Vercel lo despliega automáticamente desde la integración Git
   al hacer push a `main`. No requiere secrets en GitHub.
-- **Backend**: se sube manualmente el ZIP (`deploy/specimg-backend.zip`) desde
-  el panel de Hostinger (Despliegues) y se pulsa Implementar. No se usa FTP.
+- **Backend**: se sube manualmente el ZIP incremental de `deploy/` (por ejemplo
+  `deploy/fix-20261222.zip`) desde el panel de Hostinger (Despliegues) y se
+  pulsa Implementar. No se usa FTP. Para generar uno nuevo desde el último
+  commit: `node scripts/package-backend.mjs` (toma el tipo del commit: feat,
+  fix, chore… y la fecha; si ya existe, agrega `-2`, `-3`…).
   En el servidor se ejecutan `pnpm install --prod=false`, `pnpm build`,
   `npx prisma db push` y `touch tmp/restart.txt` según el flujo de Hostinger.
 
