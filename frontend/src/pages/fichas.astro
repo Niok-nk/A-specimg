@@ -1099,29 +1099,9 @@ import Icon from '../components/ui/Icon.astro';
     if (button) button.disabled = true;
 
     try {
-      const base = emptyFicha(referencia, titular);
-      const { ficha } = await api.createFicha({
-        referencia: base.referencia,
-        titular: base.titular,
-        subtitulo: base.subtitulo,
-        tag: base.tag,
-        caracteristicas: base.caracteristicas,
-        destacadoValor: base.destacadoValor,
-        destacadoEtiqueta: base.destacadoEtiqueta,
-        sello: base.sello,
-        especificaciones: base.especificaciones,
-        iconosUno: base.iconosUno,
-        iconosDos: base.iconosDos,
-        productoUrl: base.productoUrl,
-        obsequioUrl: base.obsequioUrl,
-        obsequioX: base.obsequioX,
-        obsequioY: base.obsequioY,
-        obsequioScale: base.obsequioScale,
-        fondo: base.fondo,
-        layout: base.layout,
-        status: base.status,
-        grupoId,
-      });
+      // `grupo` es solo de lectura en la respuesta; se excluye del payload.
+      const { grupo: _grupo, ...base } = emptyFicha(referencia, titular);
+      const { ficha } = await api.createFicha({ ...base, grupoId });
       window.location.assign(`/editor?id=${encodeURIComponent(ficha.id)}`);
     } catch (error) {
       if (formError) {
