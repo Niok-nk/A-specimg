@@ -1,30 +1,22 @@
-name: 🚀 Deploy (Vercel + Hostinger)
+name: CI · Seguridad y tests
 
-# Frontend: Vercel (Astro estático)
-# Backend:  Hostinger Node.js (Fastify + MySQL)
-#
-# Secrets necesarios:
-#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID   (deploy del frontend)
-#   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD           (deploy del backend por FTP)
-#   SSH_HOST, SSH_USERNAME, SSH_PRIVATE_KEY          (opcional, deploy por SSH)
-#
-# Variables del repositorio (Settings > Variables):
-#   DEPLOY_METHOD = ssh   -> compila en el servidor por SSH (recomendado)
-#   (sin definir)         -> sube el código por FTP
-#   FTP_SERVER_DIR        -> carpeta remota del backend (por defecto /api/)
-#   SSH_APP_DIR           -> ruta absoluta del backend en el servidor
+# CI solamente:
+# - Frontend: Vercel lo despliega desde la integracion Git (push a main).
+# - Backend: se sube manualmente el ZIP desde Hostinger; aqui solo se valida.
+# No hay jobs de deploy ni secretos de despliegue.
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,14 +50,14 @@ jobs:
           fetch-depth: 0
 
       # Bloquea el PR si se sube un secreto (imagen oficial de gitleaks).
+      # .gitleaks.toml permite la plantilla backend/.env.example (solo placeholders).
       - name: Escaneo de secretos (gitleaks)
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
-            detect --source /repo --no-banner --redact --verbose
+            detect --source /repo --config /repo/.gitleaks.toml --no-banner --redact --verbose
 
-      # Reporte de vulnerabilidades. No bloquea todavia: hay avisos conocidos
-      # en dependencias de build (Astro 6 / @prisma/config) pendientes de
-      # actualizar junto con Node 22.23+.
+      # Reporte de vulnerabilidades. No bloquea: quedan avisos conocidos en
+      # dependencias de build (CLI de Prisma) sin version corregida upstream.
       - name: Auditoria de dependencias
         continue-on-error: true
         run: |
@@ -127,94 +119,3 @@ jobs:
         run: pnpm test
       - name: Build Astro
         run: pnpm build
-
-  # ------------------------------------------------------- Deploy frontend
-  deploy-frontend:
-    needs: [changes, ci-frontend]
-    if: ${{ github.event_name == 'push' && needs.changes.outputs.frontend == 'true' }}
-    runs-on: ubuntu-latest
-    environment: production
-    defaults:
-      run:
-        working-directory: frontend
-    env:
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.23.5
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - name: Instalar dependencias
-        run: pnpm install --frozen-lockfile
-      - name: Vincular proyecto de Vercel
-        run: npx --yes vercel@latest pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-      - name: Build para Vercel
-        run: npx --yes vercel@latest build --prod --token=${{ secrets.VERCEL_TOKEN }}
-      - name: Desplegar en Vercel
-        run: npx --yes vercel@latest deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
-
-  # -------------------------------------------------------- Deploy backend
-  deploy-backend:
-    needs: [changes, ci-backend]
-    if: ${{ github.event_name == 'push' && needs.changes.outputs.backend == 'true' }}
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-
-      # Opción A (por defecto): subir el código por FTP.
-      # node_modules, dist y uploads NO se suben: se generan en el servidor.
-      - name: Subir código por FTP
-        if: ${{ vars.DEPLOY_METHOD != 'ssh' }}
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: backend/
-          server-dir: ${{ vars.FTP_SERVER_DIR || '/api/' }}
-          exclude: ".git/**,.github/**,node_modules/**,dist/**,uploads/**,coverage/**,test/**,.env,*.db,prisma/dev.db*,prisma/schema.prisma"
-          dangerous-clean-slate: false
-          timeout: 600000
-          log-level: verbose
-
-      - name: Recordatorio post-FTP
-        if: ${{ vars.DEPLOY_METHOD != 'ssh' }}
-        run: |
-          echo "## Backend subido por FTP" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Falta compilar en el servidor (Terminal/SSH de Hostinger):" >> $GITHUB_STEP_SUMMARY
-          echo '```bash' >> $GITHUB_STEP_SUMMARY
-          echo "cd \$HOME/domains/<tu-dominio>/<ruta-del-backend>" >> $GITHUB_STEP_SUMMARY
-          echo "pnpm install --prod=false" >> $GITHUB_STEP_SUMMARY
-          echo "pnpm build" >> $GITHUB_STEP_SUMMARY
-          echo "npx prisma db push" >> $GITHUB_STEP_SUMMARY
-          echo "mkdir -p tmp && touch tmp/restart.txt   # reinicia el proceso Node" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-
-      # Opción B (recomendada): compilar y reiniciar en el servidor por SSH.
-      # Actívala con la variable del repositorio DEPLOY_METHOD=ssh.
-      - name: Compilar y reiniciar por SSH
-        if: ${{ vars.DEPLOY_METHOD == 'ssh' }}
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script_stop: true
-          script: |
-            set -e
-            cd "${{ vars.SSH_APP_DIR }}"
-            git pull --ff-only
-            pnpm install --prod=false
-            pnpm build
-            npx prisma db push
-            mkdir -p tmp && touch tmp/restart.txt

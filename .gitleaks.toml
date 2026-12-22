@@ -1,0 +1,18 @@
+# Configuracion de gitleaks para el repositorio.
+# Se usa la deteccion por defecto y se permite la plantilla .env.example,
+# que solo contiene placeholders (el hallazgo historico del placeholder de
+# COOKIE_SECRET es un falso positivo).
+title = "specimg gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Plantilla .env.example y esta config: sin secretos reales"
+paths = [
+  '''(^|/)\.gitleaks\.toml$''',
+  '''(^|/)backend/\.env\.example$''',
+]
+regexes = [
+  '''cambia-esto-por-un-secreto-de-32-bytes''',
+]

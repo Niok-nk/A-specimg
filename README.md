@@ -310,38 +310,23 @@ Hostinger soporta **Fastify** y **Node 22/24**, así que corre tal cual.
   (`__Host-specimg_session` en producción) queda first-party y `SameSite=Lax`
   funciona sin CORS.
 
-### 3. CI/CD (GitHub Actions)
+### 3. CI (GitHub Actions)
 
-Workflow: `.github/workflows/deploy.yml` (push/PR a `main`).
+Workflow: `.github/workflows/deploy.yml` (push/PR a `main`, solo CI; no despliega).
 
 - **`changes`**: `dorny/paths-filter` detecta si cambió `frontend/**` o `backend/**`.
+- **`security`**: gitleaks (con `.gitleaks.toml`) y reporte de `pnpm audit`.
 - **`ci-backend`**: instala, genera Prisma con SQLite, `typecheck` y tests.
-- **`ci-frontend`**: instala, tests del parser CSV y `build`.
-- **`deploy-frontend`**: Vercel CLI (`pull` → `build` → `deploy --prebuilt`).
-- **`deploy-backend`**: FTP (código) o SSH (compila en el servidor).
+- **`ci-frontend`**: instala, tests y `build` de Astro.
 
-**Secrets** (Settings → Secrets → Actions):
+**Despliegue:**
 
-| Secret | Uso |
-|---|---|
-| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Deploy del frontend |
-| `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | Backend por FTP |
-| `SSH_HOST`, `SSH_USERNAME`, `SSH_PRIVATE_KEY` | Backend por SSH (opcional) |
-
-**Variables** (Settings → Variables → Actions):
-
-| Variable | Uso |
-|---|---|
-| `DEPLOY_METHOD=ssh` | Compila y reinicia en el servidor (recomendado) |
-| `SSH_APP_DIR` | Ruta absoluta del backend en el servidor |
-| `FTP_SERVER_DIR` | Carpeta remota del backend (por defecto `/api/`) |
-
-> **Node por FTP**: sí se puede subir el código, pero **no** `node_modules` ni
-> `dist`: el motor de Prisma y los binarios son específicos de Linux y deben
-> generarse en el servidor. El job de FTP deja el resumen con los comandos
-> (`pnpm install --prod=false`, `pnpm build`, `npx prisma db push`,
-> `touch tmp/restart.txt`). Si el plan tiene SSH, usa `DEPLOY_METHOD=ssh` y el
-> workflow lo hace solo.
+- **Frontend**: Vercel lo despliega automáticamente desde la integración Git
+  al hacer push a `main`. No requiere secrets en GitHub.
+- **Backend**: se sube manualmente el ZIP (`deploy/specimg-backend.zip`) desde
+  el panel de Hostinger (Despliegues) y se pulsa Implementar. No se usa FTP.
+  En el servidor se ejecutan `pnpm install --prod=false`, `pnpm build`,
+  `npx prisma db push` y `touch tmp/restart.txt` según el flujo de Hostinger.
 
 ---
 
