@@ -110,6 +110,7 @@ export interface FichaRepository {
   list(filter: FichaListFilter): Promise<FichaListResult>;
   findById(id: string): Promise<FichaRecord | null>;
   findByReferencia(referencia: string): Promise<FichaRecord | null>;
+  findBySku(sku: string): Promise<FichaRecord | null>;
   create(input: CreateFichaInput & { id: string }): Promise<FichaRecord>;
   update(id: string, expectedVersion: number, input: UpdateFichaInput): Promise<FichaRecord | null>;
   archive(id: string): Promise<boolean>;

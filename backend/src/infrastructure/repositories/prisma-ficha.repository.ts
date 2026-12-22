@@ -139,6 +139,14 @@ export class PrismaFichaRepository implements FichaRepository {
     return row ? toRecord(row) : null;
   }
 
+  async findBySku(sku: string): Promise<FichaRecord | null> {
+    const row = await this.prisma.ficha.findFirst({
+      where: { sku, deletedAt: null },
+      include: withGrupo,
+    });
+    return row ? toRecord(row) : null;
+  }
+
   async create(input: CreateFichaInput & { id: string }): Promise<FichaRecord> {
     const row = await this.prisma.ficha.create({
       data: {

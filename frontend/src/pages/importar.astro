@@ -30,7 +30,10 @@ import Icon from '../components/ui/Icon.astro';
         <li>Confirma para crear o actualizar por <code>referencia</code>.</li>
       </ol>
       <p class="hint">
-        Separador <code>;</code> o <code>,</code>, con o sin BOM (compatible con Excel).
+        Separador <code>;</code> o <code>,</code>, con o sin BOM (compatible con Excel). La primera
+        columna <code>id</code> es el ID único de la ficha: se actualiza por <code>id</code> → si no
+        existe, por <code>sku</code> → si no, por <code>referencia</code>. Si no coincide ninguno,
+        se crea una ficha nueva.
         <code>iconos_uno</code>/<code>iconos_dos</code>: slugs de biblioteca separados por
         <code>|</code> (<code>bluetooth|usb</code>); si el icono es un SVG subido o tiene titular
         propio, usa JSON: <code>[&#123;"slug":"tv","label":"TV"&#125;]</code> o
@@ -211,6 +214,7 @@ import Icon from '../components/ui/Icon.astro';
 
   /** Parser CSV minimo con deteccion de delimitador y comillas. */
   const COLUMNS: Record<string, string> = {
+    id: 'id',
     referencia: 'referencia',
     sku: 'sku',
     titular: 'titular',

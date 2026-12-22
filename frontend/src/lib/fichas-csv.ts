@@ -5,6 +5,8 @@ import type { Ficha, FichaIconInput, FichaIconRef, FichaLayout, FichaSpec } from
  *
  * Separador `;`, UTF-8 con BOM, comillas dobles para celdas con `;`, comillas
  * o saltos de linea. Columnas:
+ *   id: ID unico de ficha (primera columna; el importador empareja por id ->
+ *       SKU -> referencia, en ese orden)
  *   texto: referencia, sku, titular, subtitulo, tag, caracteristicas,
  *          destacado_valor, destacado_etiqueta, sello, producto_url, fondo,
  *          status, grupo (nombre del grupo)
@@ -19,6 +21,7 @@ export const CSV_DELIMITER = ';';
 export const BOM = '\uFEFF';
 
 export const FICHA_CSV_COLUMNS = [
+  'id',
   'referencia',
   'sku',
   'titular',
@@ -228,6 +231,7 @@ export function parseColsCell(raw: string): number | undefined {
 
 export function fichaToCsvRow(ficha: Ficha): string[] {
   return [
+    ficha.id ?? '',
     ficha.referencia ?? '',
     ficha.sku ?? '',
     ficha.titular ?? '',

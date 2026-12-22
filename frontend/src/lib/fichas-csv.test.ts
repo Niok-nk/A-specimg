@@ -108,13 +108,15 @@ describe('especificaciones, layout y columnas', () => {
 describe('fichasToCsv', () => {
   it('genera cabecera + fila reimportable con el mismo numero de columnas', () => {
     const csv = fichasToCsv([ficha as never]);
-    assert.ok(csv.startsWith('\uFEFFreferencia;sku;titular;'));
+    assert.ok(csv.startsWith('\uFEFFid;referencia;sku;titular;'));
     const rows = parseCsv(csv);
     assert.equal(rows.length, 2);
     assert.deepEqual(rows[0], [...FICHA_CSV_COLUMNS]);
+    assert.equal(rows[0]?.[0], 'id');
     assert.equal(rows[1]?.length, FICHA_CSV_COLUMNS.length);
 
     const data = Object.fromEntries(rows[0]!.map((key, index) => [key, rows[1]![index]]));
+    assert.equal(data.id, 'f1');
     assert.equal(data.referencia, 'JLC-001');
     assert.equal(data.titular, 'Parlante "X"');
     assert.equal(data.caracteristicas, 'Uno; dos\ncon "comillas"');

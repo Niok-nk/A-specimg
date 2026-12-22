@@ -25,6 +25,7 @@ export interface ImportRowResult {
 }
 
 export interface ImportFichaRow extends Partial<CreateFichaInput> {
+  id?: string;
   referencia: string;
 }
 
@@ -147,11 +148,19 @@ export class FichaService {
       }
 
       try {
-        const existing = await this.deps.fichas.findByReferencia(referencia);
+        // Prioridad: id unico de ficha -> SKU -> referencia.
+        const rowId = (row.id ?? '').trim();
+        const rowSku = typeof row.sku === 'string' ? row.sku.trim() : '';
+
+        let existing = rowId ? await this.deps.fichas.findById(rowId) : null;
+        if (!existing && rowSku) existing = await this.deps.fichas.findBySku(rowSku);
+        if (!existing) existing = await this.deps.fichas.findByReferencia(referencia);
+
+        const { id: _ignoredId, ...changes } = row;
 
         if (existing) {
           await this.deps.fichas.update(existing.id, existing.version, {
-            ...row,
+            ...changes,
             referencia,
             titular,
           });
@@ -164,7 +173,7 @@ export class FichaService {
           });
           results.push({ referencia, status: 'updated' });
         } else {
-          await this.create(actorId, { ...row, referencia, titular });
+          await this.create(actorId, { ...changes, referencia, titular });
           results.push({ referencia, status: 'created' });
         }
       } catch (error) {

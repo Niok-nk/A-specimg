@@ -98,6 +98,8 @@ const updateSchema = z
 
 /** Fila de importacion CSV: referencia obligatoria, resto opcional. */
 const importRowSchema = z.strictObject(contentFields).partial().extend({
+  /** ID unico de ficha: si existe se actualiza esa ficha (prioridad maxima). */
+  id: z.string().trim().min(1).max(64).optional(),
   referencia: contentFields.referencia,
 });
 
