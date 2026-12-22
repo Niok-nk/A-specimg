@@ -147,7 +147,47 @@ export class PrismaFichaRepository implements FichaRepository {
     return row ? toRecord(row) : null;
   }
 
+  /**
+   * Las fichas archivadas conservan la fila (soft delete), pero sus columnas
+   * unicas (`referencia`, `sku`) no deben bloquear a una ficha nueva.
+   * Antes de crear/actualizar, se renombran las archivadas que colisionen.
+   */
+  private async releaseArchivedConflicts(input: {
+    referencia?: string;
+    sku?: string | null;
+    excludeId?: string;
+  }): Promise<void> {
+    const conditions: Prisma.FichaWhereInput[] = [];
+    if (input.referencia) conditions.push({ referencia: input.referencia });
+    if (typeof input.sku === 'string' && input.sku !== '') conditions.push({ sku: input.sku });
+    if (conditions.length === 0) return;
+
+    const conflicts = await this.prisma.ficha.findMany({
+      where: {
+        deletedAt: { not: null },
+        ...(input.excludeId ? { id: { not: input.excludeId } } : {}),
+        OR: conditions,
+      },
+      select: { id: true, referencia: true },
+    });
+
+    for (const conflict of conflicts) {
+      await this.prisma.ficha.update({
+        where: { id: conflict.id },
+        data: {
+          referencia: `${conflict.referencia}__del__${conflict.id}`.slice(0, 191),
+          sku: null,
+        },
+      });
+    }
+  }
+
   async create(input: CreateFichaInput & { id: string }): Promise<FichaRecord> {
+    await this.releaseArchivedConflicts({
+      referencia: input.referencia,
+      sku: input.sku ?? null,
+    });
+
     const row = await this.prisma.ficha.create({
       data: {
         id: input.id || randomUUID(),
@@ -182,6 +222,14 @@ export class PrismaFichaRepository implements FichaRepository {
     expectedVersion: number,
     input: UpdateFichaInput,
   ): Promise<FichaRecord | null> {
+    if (input.referencia !== undefined || input.sku !== undefined) {
+      await this.releaseArchivedConflicts({
+        referencia: input.referencia,
+        sku: input.sku === undefined ? undefined : input.sku,
+        excludeId: id,
+      });
+    }
+
     const result = await this.prisma.ficha.updateMany({
       where: { id, version: expectedVersion, deletedAt: null },
       data: { ...toData(input), version: { increment: 1 } },
@@ -192,11 +240,22 @@ export class PrismaFichaRepository implements FichaRepository {
   }
 
   async archive(id: string): Promise<boolean> {
-    const result = await this.prisma.ficha.updateMany({
+    const current = await this.prisma.ficha.findFirst({
       where: { id, deletedAt: null },
-      data: { deletedAt: new Date() },
+      select: { referencia: true },
     });
-    return result.count > 0;
+    if (!current) return false;
+
+    await this.prisma.ficha.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        // Libera las restricciones unicas para poder reutilizar referencia/SKU.
+        referencia: `${current.referencia}__del__${id}`.slice(0, 191),
+        sku: null,
+      },
+    });
+    return true;
   }
 
   async count(): Promise<number> {
