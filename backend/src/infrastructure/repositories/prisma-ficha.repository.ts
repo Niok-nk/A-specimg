@@ -52,6 +52,10 @@ function toRecord(row: Prisma.FichaGetPayload<{ include: typeof withGrupo }>): F
     iconosUnoCols: row.iconosUnoCols,
     iconosDosCols: row.iconosDosCols,
     productoUrl: row.productoUrl,
+    obsequioUrl: row.obsequioUrl,
+    obsequioX: row.obsequioX,
+    obsequioY: row.obsequioY,
+    obsequioScale: row.obsequioScale,
     fondo: row.fondo,
     layout: normalizeLayout(parseJson(row.layout, DEFAULT_LAYOUT)),
     version: row.version,
@@ -82,6 +86,10 @@ function toData(input: CreateFichaInput | UpdateFichaInput): Prisma.FichaUncheck
   if (input.iconosUnoCols !== undefined) data.iconosUnoCols = input.iconosUnoCols;
   if (input.iconosDosCols !== undefined) data.iconosDosCols = input.iconosDosCols;
   if (input.productoUrl !== undefined) data.productoUrl = input.productoUrl;
+  if (input.obsequioUrl !== undefined) data.obsequioUrl = input.obsequioUrl;
+  if (input.obsequioX !== undefined) data.obsequioX = input.obsequioX;
+  if (input.obsequioY !== undefined) data.obsequioY = input.obsequioY;
+  if (input.obsequioScale !== undefined) data.obsequioScale = input.obsequioScale;
   if (input.grupoId !== undefined) data.grupoId = input.grupoId;
   if (input.fondo !== undefined) data.fondo = input.fondo;
   if (input.layout !== undefined) data.layout = JSON.stringify(input.layout);
@@ -206,6 +214,10 @@ export class PrismaFichaRepository implements FichaRepository {
         iconosUnoCols: input.iconosUnoCols ?? null,
         iconosDosCols: input.iconosDosCols ?? null,
         productoUrl: input.productoUrl ?? null,
+        obsequioUrl: input.obsequioUrl ?? null,
+        obsequioX: input.obsequioX ?? 50,
+        obsequioY: input.obsequioY ?? 50,
+        obsequioScale: input.obsequioScale ?? 50,
         fondo: input.fondo ?? 'acero',
         layout: JSON.stringify(input.layout ?? DEFAULT_LAYOUT),
         status: input.status ?? 'borrador',

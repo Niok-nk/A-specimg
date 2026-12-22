@@ -152,6 +152,48 @@ import Icon from '../components/ui/Icon.astro';
             <span class="field__hint">Sube un PNG (mejor con fondo transparente) o pega una URL.</span>
           </div>
 
+          <div class="field field--full">
+            <label class="field__label" for="e-obsequio">Imagen de obsequio (encima del producto)</label>
+            <div class="media-input">
+              <input
+                class="input"
+                id="e-obsequio"
+                maxlength="2048"
+                placeholder="https://…/obsequio.png"
+                spellcheck="false"
+              />
+              <label class="btn btn--secondary btn--sm" for="up-obsequio">Subir PNG</label>
+              <input
+                class="sr-only"
+                id="up-obsequio"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                data-obsequio-upload
+              />
+              <button type="button" class="btn btn--ghost btn--sm" id="clear-obsequio" disabled>
+                Quitar
+              </button>
+            </div>
+            <img class="product-preview" data-obsequio-preview alt="" hidden />
+            <div class="obsequio-controls">
+              <label class="obsequio-control">
+                <span>Posición X <output data-obsequio-val="x">50%</output></span>
+                <input type="range" id="e-obsequio-x" min="0" max="100" step="1" value="50" />
+              </label>
+              <label class="obsequio-control">
+                <span>Posición Y <output data-obsequio-val="y">50%</output></span>
+                <input type="range" id="e-obsequio-y" min="0" max="100" step="1" value="50" />
+              </label>
+              <label class="obsequio-control">
+                <span>Escala <output data-obsequio-val="scale">50%</output></span>
+                <input type="range" id="e-obsequio-scale" min="10" max="150" step="1" value="50" />
+              </label>
+            </div>
+            <span class="field__hint">
+              Se dibuja encima de la imagen del producto. Ajusta X, Y y escala; se guarda con la ficha.
+            </span>
+          </div>
+
           <div class="field">
             <label class="field__label" for="e-status">Estado</label>
             <select class="select" id="e-status" data-field-input="status">
@@ -382,6 +424,37 @@ import Icon from '../components/ui/Icon.astro';
       linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 0 0 / 16px 16px,
       linear-gradient(45deg, #eef3f5 25%, transparent 25%, transparent 75%, #eef3f5 75%) 8px 8px / 16px 16px,
       #fff;
+  }
+
+  .obsequio-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .obsequio-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--text-xs);
+    color: var(--color-text-soft);
+  }
+
+  .obsequio-control > span {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .obsequio-control output {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+  }
+
+  .obsequio-control input[type='range'] {
+    width: 100%;
+    accent-color: var(--color-accent);
   }
 
   .zones {
@@ -778,6 +851,7 @@ import Icon from '../components/ui/Icon.astro';
 
     updateGroupSelect();
     syncProduct();
+    syncObsequio();
   }
 
   // --------------------------------------------------- Imagen de producto
@@ -835,6 +909,98 @@ import Icon from '../components/ui/Icon.astro';
   });
 
   productInput?.addEventListener('input', () => syncProduct());
+
+  // ---------------------------------------------------- Imagen de obsequio
+  const obsequioInput = document.getElementById('e-obsequio') as HTMLInputElement | null;
+  const obsequioPreview = document.querySelector<HTMLImageElement>('[data-obsequio-preview]');
+  const clearObsequio = document.getElementById('clear-obsequio') as HTMLButtonElement | null;
+  const obsequioXInput = document.getElementById('e-obsequio-x') as HTMLInputElement | null;
+  const obsequioYInput = document.getElementById('e-obsequio-y') as HTMLInputElement | null;
+  const obsequioScaleInput = document.getElementById('e-obsequio-scale') as HTMLInputElement | null;
+
+  function syncObsequio(): void {
+    const value = ficha?.obsequioUrl ?? '';
+
+    if (obsequioInput && obsequioInput.value !== value) obsequioInput.value = value;
+
+    if (obsequioPreview) {
+      if (value) {
+        obsequioPreview.src = value;
+        obsequioPreview.hidden = false;
+      } else {
+        obsequioPreview.removeAttribute('src');
+        obsequioPreview.hidden = true;
+      }
+    }
+
+    if (clearObsequio) clearObsequio.disabled = !value;
+
+    const x = ficha?.obsequioX ?? 50;
+    const y = ficha?.obsequioY ?? 50;
+    const scale = ficha?.obsequioScale ?? 50;
+
+    if (obsequioXInput) obsequioXInput.value = String(x);
+    if (obsequioYInput) obsequioYInput.value = String(y);
+    if (obsequioScaleInput) obsequioScaleInput.value = String(scale);
+
+    const outX = document.querySelector<HTMLElement>('[data-obsequio-val="x"]');
+    const outY = document.querySelector<HTMLElement>('[data-obsequio-val="y"]');
+    const outScale = document.querySelector<HTMLElement>('[data-obsequio-val="scale"]');
+    if (outX) outX.textContent = `${x}%`;
+    if (outY) outY.textContent = `${y}%`;
+    if (outScale) outScale.textContent = `${scale}%`;
+  }
+
+  document
+    .querySelector<HTMLInputElement>('[data-obsequio-upload]')
+    ?.addEventListener('change', async (event) => {
+      const input = event.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file || !ficha) return;
+
+      clearAlerts();
+      input.disabled = true;
+
+      try {
+        const { url } = await api.uploadMedia(file);
+        ficha.obsequioUrl = url;
+        syncObsequio();
+        refresh();
+        showOk('Obsequio cargado. Recuerda guardar los cambios.');
+      } catch (error) {
+        showError(errorMessage(error));
+      } finally {
+        input.disabled = false;
+        input.value = '';
+      }
+    });
+
+  clearObsequio?.addEventListener('click', () => {
+    if (!ficha) return;
+    ficha.obsequioUrl = null;
+    syncObsequio();
+    refresh();
+  });
+
+  obsequioInput?.addEventListener('input', () => {
+    if (!ficha) return;
+    ficha.obsequioUrl = obsequioInput.value.trim() || null;
+    syncObsequio();
+    refresh();
+  });
+
+  const syncObsequioPosition = (): void => {
+    if (!ficha) return;
+    ficha.obsequioX = Number(obsequioXInput?.value ?? 50);
+    ficha.obsequioY = Number(obsequioYInput?.value ?? 50);
+    ficha.obsequioScale = Number(obsequioScaleInput?.value ?? 50);
+    syncObsequio();
+    refresh();
+  };
+
+  obsequioXInput?.addEventListener('input', syncObsequioPosition);
+  obsequioYInput?.addEventListener('input', syncObsequioPosition);
+  obsequioScaleInput?.addEventListener('input', syncObsequioPosition);
 
   // ------------------------------------------------------------- Grupo
   let grupos: FichaGrupo[] = [];
@@ -1297,6 +1463,10 @@ import Icon from '../components/ui/Icon.astro';
       iconosUnoCols: source.iconosUnoCols,
       iconosDosCols: source.iconosDosCols,
       productoUrl: source.productoUrl,
+      obsequioUrl: source.obsequioUrl,
+      obsequioX: source.obsequioX,
+      obsequioY: source.obsequioY,
+      obsequioScale: source.obsequioScale,
       fondo: source.fondo,
       layout: source.layout,
       status: source.status,

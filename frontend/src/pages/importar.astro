@@ -39,8 +39,10 @@ import Icon from '../components/ui/Icon.astro';
         propio, usa JSON: <code>[&#123;"slug":"tv","label":"TV"&#125;]</code> o
         <code>[&#123;"url":"/api/media/archivo.svg","label":"Logo"&#125;]</code>.
         <code>especificaciones</code> y <code>layout</code> también van en JSON;
-        <code>producto_url</code> acepta <code>/api/media/...</code>, <code>https://...</code> o
-        <code>data:image/...</code>; <code>grupo</code> es el nombre de un grupo existente.
+        <code>producto_url</code> y <code>obsequio_url</code> aceptan <code>/api/media/...</code>,
+        <code>https://...</code> o <code>data:image/...</code>; <code>obsequio_x</code>/<code>obsequio_y</code>
+        van de 0 a 100 y <code>obsequio_scale</code> de 10 a 150; <code>grupo</code> es el nombre de un
+        grupo existente.
         Puedes descargar un CSV desde <strong>Exportar</strong> para ver un ejemplo real.
       </p>
     </div>
@@ -149,6 +151,7 @@ import Icon from '../components/ui/Icon.astro';
     parseColsCell,
     parseIconsCell,
     parseLayoutCell,
+    parseRangeIntCell,
     parseSpecsCell,
   } from '../lib/fichas-csv';
   import { can, loadSession } from '../lib/session';
@@ -225,6 +228,7 @@ import Icon from '../components/ui/Icon.astro';
     destacado_etiqueta: 'destacadoEtiqueta',
     sello: 'sello',
     producto_url: 'productoUrl',
+    obsequio_url: 'obsequioUrl',
     fondo: 'fondo',
     status: 'status',
   };
@@ -271,6 +275,15 @@ import Icon from '../components/ui/Icon.astro';
 
         const iconosDosCols = parseColsCell(cell('iconos_dos_cols'));
         if (iconosDosCols !== undefined) payload.iconosDosCols = iconosDosCols;
+
+        const obsequioX = parseRangeIntCell(cell('obsequio_x'), 0, 100, 'Obsequio X');
+        if (obsequioX !== undefined) payload.obsequioX = obsequioX;
+
+        const obsequioY = parseRangeIntCell(cell('obsequio_y'), 0, 100, 'Obsequio Y');
+        if (obsequioY !== undefined) payload.obsequioY = obsequioY;
+
+        const obsequioScale = parseRangeIntCell(cell('obsequio_scale'), 10, 150, 'Escala del obsequio');
+        if (obsequioScale !== undefined) payload.obsequioScale = obsequioScale;
 
         const layout = parseLayoutCell(cell('layout'));
         if (layout) payload.layout = layout;

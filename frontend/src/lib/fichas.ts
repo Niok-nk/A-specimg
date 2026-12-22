@@ -102,6 +102,13 @@ export interface Ficha {
   iconosUnoCols: number | null;
   iconosDosCols: number | null;
   productoUrl: string | null;
+  /** Imagen de obsequio superpuesta al producto (opcional). */
+  obsequioUrl: string | null;
+  /** Posicion del obsequio dentro del bloque producto: 0..100 (%). */
+  obsequioX: number;
+  obsequioY: number;
+  /** Ancho del obsequio en % del bloque producto: 10..150. */
+  obsequioScale: number;
   fondo: string;
   layout: FichaLayout;
   version: number;
@@ -161,6 +168,10 @@ export function emptyFicha(referencia: string, titular: string): Omit<Ficha, 'id
     iconosUnoCols: null,
     iconosDosCols: null,
     productoUrl: null,
+    obsequioUrl: null,
+    obsequioX: 50,
+    obsequioY: 50,
+    obsequioScale: 50,
     fondo: 'acero',
     layout: DEFAULT_LAYOUT,
     status: 'borrador',

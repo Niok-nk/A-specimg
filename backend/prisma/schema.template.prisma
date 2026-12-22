@@ -131,6 +131,11 @@ model Ficha {
   iconosUnoCols      Int?
   iconosDosCols      Int?
   productoUrl        String?
+  // Imagen de obsequio superpuesta a la imagen del producto (x/y en %, escala en %)
+  obsequioUrl        String?
+  obsequioX          Int       @default(50)
+  obsequioY          Int       @default(50)
+  obsequioScale      Int       @default(50)
   fondo              String    @default("acero")
   layout             String
   version            Int       @default(1)

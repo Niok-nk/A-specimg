@@ -149,6 +149,22 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
     }
   }
 
+  // Obsequio superpuesto al producto (x/y/escala en % del bloque producto).
+  const obsequio = root.querySelector<HTMLImageElement>('[data-field-img="obsequio"]');
+  if (obsequio) {
+    if (ficha.obsequioUrl) {
+      obsequio.src = ficha.obsequioUrl;
+      obsequio.alt = '';
+      obsequio.hidden = false;
+      obsequio.style.setProperty('--obsequio-x', `${ficha.obsequioX ?? 50}%`);
+      obsequio.style.setProperty('--obsequio-y', `${ficha.obsequioY ?? 50}%`);
+      obsequio.style.setProperty('--obsequio-scale', `${ficha.obsequioScale ?? 50}%`);
+    } else {
+      obsequio.removeAttribute('src');
+      obsequio.hidden = true;
+    }
+  }
+
   root.dataset.fichaId = ficha.id;
 
   // --- Presentacion: logos y fondo heredados del grupo -------------------

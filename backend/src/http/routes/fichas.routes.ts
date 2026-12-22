@@ -83,6 +83,11 @@ const contentFields = {
   iconosUnoCols: z.number().int().min(1).max(8).nullable(),
   iconosDosCols: z.number().int().min(1).max(8).nullable(),
   productoUrl: imageUrlSchema.nullable(),
+  // Opcionales para no romper clientes antiguos que aun no envian estos campos.
+  obsequioUrl: imageUrlSchema.nullable().optional(),
+  obsequioX: z.number().int().min(0).max(100).optional(),
+  obsequioY: z.number().int().min(0).max(100).optional(),
+  obsequioScale: z.number().int().min(10).max(150).optional(),
   fondo: z.enum(FONDOS),
   layout: layoutSchema,
   status: z.enum(FICHA_STATUS),

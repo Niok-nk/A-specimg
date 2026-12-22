@@ -70,6 +70,13 @@ export interface FichaContent {
   iconosUnoCols: number | null;
   iconosDosCols: number | null;
   productoUrl: string | null;
+  /** Imagen de obsequio superpuesta al producto (opcional). */
+  obsequioUrl: string | null;
+  /** Posicion del obsequio dentro del bloque producto: 0..100 (%). */
+  obsequioX: number;
+  obsequioY: number;
+  /** Escala del obsequio: ancho en % del bloque producto (10..150). */
+  obsequioScale: number;
   fondo: string;
 }
 

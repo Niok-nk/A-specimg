@@ -97,6 +97,10 @@ export interface CreateFichaInput {
   iconosUnoCols?: number | null;
   iconosDosCols?: number | null;
   productoUrl?: string | null;
+  obsequioUrl?: string | null;
+  obsequioX?: number;
+  obsequioY?: number;
+  obsequioScale?: number;
   fondo?: string;
   layout?: FichaLayout;
   status?: string;

@@ -8,8 +8,9 @@ import type { Ficha, FichaIconInput, FichaIconRef, FichaLayout, FichaSpec } from
  *   id: ID unico de ficha (primera columna; el importador empareja por id ->
  *       SKU -> referencia, en ese orden)
  *   texto: referencia, sku, titular, subtitulo, tag, caracteristicas,
- *          destacado_valor, destacado_etiqueta, sello, producto_url, fondo,
- *          status, grupo (nombre del grupo)
+ *          destacado_valor, destacado_etiqueta, sello, producto_url,
+ *          obsequio_url, fondo, status, grupo (nombre del grupo)
+ *   obsequio: obsequio_x / obsequio_y (0..100, %), obsequio_scale (10..150, %)
  *   iconos: iconos_uno / iconos_dos
  *          - simple: slugs de biblioteca separados por `|` (bluetooth|usb)
  *          - completo (SVG subido o titular propio): JSON array
@@ -32,6 +33,10 @@ export const FICHA_CSV_COLUMNS = [
   'destacado_etiqueta',
   'sello',
   'producto_url',
+  'obsequio_url',
+  'obsequio_x',
+  'obsequio_y',
+  'obsequio_scale',
   'fondo',
   'status',
   'iconos_uno',
@@ -219,14 +224,23 @@ export function parseLayoutCell(raw: string): FichaLayout | undefined {
 }
 
 /** Vacío -> undefined (no se envia); numero fuera de rango -> error. */
-export function parseColsCell(raw: string): number | undefined {
+export function parseRangeIntCell(
+  raw: string,
+  min: number,
+  max: number,
+  label: string,
+): number | undefined {
   const value = raw.trim();
   if (!value) return undefined;
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 8) {
-    throw new Error('Columnas de iconos: debe ser un entero entre 1 y 8.');
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(`${label}: debe ser un entero entre ${min} y ${max}.`);
   }
   return parsed;
+}
+
+export function parseColsCell(raw: string): number | undefined {
+  return parseRangeIntCell(raw, 1, 8, 'Columnas de iconos');
 }
 
 export function fichaToCsvRow(ficha: Ficha): string[] {
@@ -242,6 +256,10 @@ export function fichaToCsvRow(ficha: Ficha): string[] {
     ficha.destacadoEtiqueta ?? '',
     ficha.sello ?? '',
     ficha.productoUrl ?? '',
+    ficha.obsequioUrl ?? '',
+    ficha.obsequioX != null ? String(ficha.obsequioX) : '',
+    ficha.obsequioY != null ? String(ficha.obsequioY) : '',
+    ficha.obsequioScale != null ? String(ficha.obsequioScale) : '',
     ficha.fondo ?? '',
     ficha.status ?? '',
     iconsToCell(ficha.iconosUno),

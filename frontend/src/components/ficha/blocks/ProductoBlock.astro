@@ -30,6 +30,7 @@ const hasImage = Boolean(ficha.productoUrl);
       <span>Imagen del producto</span>
     </span>
   </div>
+  <img class="producto__obsequio" data-field-img="obsequio" alt="" loading="lazy" decoding="async" hidden />
 </div>
 
 <style>
@@ -80,5 +81,20 @@ const hasImage = Boolean(ficha.productoUrl);
   .producto__frame svg {
     width: 58px;
     height: 58px;
+  }
+
+  /* Imagen de obsequio superpuesta al producto. Posicion y escala en % del bloque. */
+  .producto__obsequio {
+    position: absolute;
+    left: var(--obsequio-x, 50%);
+    top: var(--obsequio-y, 50%);
+    width: var(--obsequio-scale, 50%);
+    height: auto;
+    max-width: none;
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    z-index: 2;
+    pointer-events: none;
+    user-select: none;
   }
 </style>

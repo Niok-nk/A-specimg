@@ -159,7 +159,9 @@ export function mediaRoutes(authorizer: Authorizer, options: MediaOptions): Fast
         // Evita dejar fichas o grupos apuntando a un archivo inexistente.
         if (!force) {
           const [fichas, grupos] = await Promise.all([
-            options.prisma.ficha.count({ where: { productoUrl: url } }),
+            options.prisma.ficha.count({
+              where: { OR: [{ productoUrl: url }, { obsequioUrl: url }] },
+            }),
             options.prisma.fichaGrupo.count({
               where: { OR: [{ headerUrl: url }, { footerUrl: url }, { fondoUrl: url }] },
             }),

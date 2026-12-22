@@ -10,6 +10,7 @@ import {
   parseColsCell,
   parseIconsCell,
   parseLayoutCell,
+  parseRangeIntCell,
   parseSpecsCell,
 } from './fichas-csv.ts';
 
@@ -36,6 +37,10 @@ const ficha = {
   iconosUnoCols: 2,
   iconosDosCols: null,
   productoUrl: '/api/media/producto.png',
+  obsequioUrl: '/api/media/obsequio.png',
+  obsequioX: 72,
+  obsequioY: 88,
+  obsequioScale: 45,
   fondo: 'acero',
   layout: {
     left: ['titular', 'referencia'],
@@ -103,6 +108,13 @@ describe('especificaciones, layout y columnas', () => {
     assert.throws(() => parseColsCell('9'), /entre 1 y 8/);
     assert.throws(() => parseColsCell('1.5'), /entre 1 y 8/);
   });
+
+  it('posicion y escala del obsequio', () => {
+    assert.equal(parseRangeIntCell('72', 0, 100, 'Obsequio X'), 72);
+    assert.equal(parseRangeIntCell('', 0, 100, 'Obsequio X'), undefined);
+    assert.throws(() => parseRangeIntCell('101', 0, 100, 'Obsequio X'), /entre 0 y 100/);
+    assert.throws(() => parseRangeIntCell('5', 10, 150, 'Escala'), /entre 10 y 150/);
+  });
 });
 
 describe('fichasToCsv', () => {
@@ -121,6 +133,10 @@ describe('fichasToCsv', () => {
     assert.equal(data.titular, 'Parlante "X"');
     assert.equal(data.caracteristicas, 'Uno; dos\ncon "comillas"');
     assert.equal(data.producto_url, '/api/media/producto.png');
+    assert.equal(data.obsequio_url, '/api/media/obsequio.png');
+    assert.equal(data.obsequio_x, '72');
+    assert.equal(data.obsequio_y, '88');
+    assert.equal(data.obsequio_scale, '45');
     assert.equal(data.iconos_uno, 'bluetooth|usb');
     assert.deepEqual(parseIconsCell(data.iconos_dos ?? ''), ficha.iconosDos);
     assert.deepEqual(parseSpecsCell(data.especificaciones ?? ''), ficha.especificaciones);
