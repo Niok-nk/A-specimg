@@ -548,8 +548,18 @@ import Icon from '../components/ui/Icon.astro';
 
   :global(.fcard__actions) {
     display: flex;
+    align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+
+  :global(.fcard__delete) {
+    margin-left: auto;
+    color: var(--color-danger);
+  }
+
+  :global(.fcard__delete:hover) {
+    background: var(--color-danger-soft);
   }
 
   :global(.fcard__status) {
@@ -745,6 +755,7 @@ import Icon from '../components/ui/Icon.astro';
   let totalFichas = 0;
   let grupos: FichaGrupo[] = [];
   let canEdit = false;
+  let canDelete = false;
 
   const SIN_GRUPO = '';
 
@@ -808,6 +819,19 @@ import Icon from '../components/ui/Icon.astro';
       const edit = el('a', 'btn btn--sm', 'Editar');
       edit.href = `/editor?id=${encodeURIComponent(ficha.id)}`;
       actions.append(edit);
+    }
+
+    if (canDelete) {
+      const remove = el('button', 'btn btn--ghost btn--sm fcard__delete', 'Eliminar');
+      remove.type = 'button';
+      remove.title = 'Eliminar ficha';
+      remove.setAttribute('aria-label', `Eliminar ficha ${ficha.referencia}`);
+      remove.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void deleteFicha(ficha, remove);
+      });
+      actions.append(remove);
     }
 
     card.append(preview, body, actions);
@@ -991,6 +1015,34 @@ import Icon from '../components/ui/Icon.astro';
   }
 
   document.getElementById('load-more')?.addEventListener('click', () => void loadMore());
+
+  // ----------------------------------------------------------- Eliminar
+  async function deleteFicha(ficha: Ficha, button: HTMLButtonElement): Promise<void> {
+    if (!canDelete) return;
+    if (
+      !window.confirm(
+        `¿Eliminar la ficha "${ficha.referencia} — ${ficha.titular}"? Dejará de aparecer en el listado.`,
+      )
+    ) {
+      return;
+    }
+
+    clearError();
+    button.disabled = true;
+    button.textContent = 'Eliminando…';
+
+    try {
+      await api.archiveFicha(ficha.id);
+      fichas = fichas.filter((item) => item.id !== ficha.id);
+      totalFichas = Math.max(0, totalFichas - 1);
+      render();
+      updateMore();
+    } catch (error) {
+      showError(errorMessage(error));
+      button.disabled = false;
+      button.textContent = 'Eliminar';
+    }
+  }
 
   // ------------------------------------------------------------- Mover
   async function moveFicha(fichaId: string, grupoId: string | null): Promise<void> {
@@ -1374,6 +1426,7 @@ import Icon from '../components/ui/Icon.astro';
 
   // --------------------------------------------------------------- Init
   canEdit = can(session, 'editar_ficha');
+  canDelete = can(session, 'eliminar_ficha');
   if (session) {
     await load();
 
