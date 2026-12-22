@@ -4,7 +4,7 @@ import AppShell from '../components/layout/AppShell.astro';
 import Icon from '../components/ui/Icon.astro';
 ---
 
-<AppShell title="Exportar fichas" subtitle="Descarga en PNG o PDF" active="/fichas" wide>
+<AppShell title="Exportar fichas" subtitle="Descarga en PNG, PDF o CSV" active="/fichas" wide>
   <div slot="actions" class="actions">
     <button type="button" class="btn" id="export" disabled>
       <Icon name="download" size={15} />
@@ -36,6 +36,7 @@ import Icon from '../components/ui/Icon.astro';
         <select class="select" id="format">
           <option value="png">PNG (2×)</option>
           <option value="pdf">PDF (imprimir)</option>
+          <option value="csv">CSV (Excel)</option>
         </select>
       </div>
 
@@ -215,6 +216,7 @@ import Icon from '../components/ui/Icon.astro';
   import type { Ficha } from '../lib/fichas';
   import { toBlob } from 'html-to-image';
   import { api, errorMessage } from '../lib/api';
+  import { fichasToCsv } from '../lib/fichas-csv';
   import { applyFicha, cloneSheetTemplate } from '../lib/render-ficha';
   import { can, loadSession } from '../lib/session';
 
@@ -242,14 +244,14 @@ import Icon from '../components/ui/Icon.astro';
   function syncDriveAvailability(): void {
     if (!driveInput) return;
 
-    const pdf = format?.value === 'pdf';
-    driveInput.disabled = !driveReady || pdf;
-    if (pdf && driveReady) driveInput.checked = false;
+    const noPng = format?.value !== 'png';
+    driveInput.disabled = !driveReady || noPng;
+    if (noPng && driveReady) driveInput.checked = false;
 
     if (driveHint) {
       driveHint.textContent = !driveReady
         ? driveMessage
-        : pdf
+        : noPng
           ? 'Drive solo aplica a PNG'
           : 'Drive conectado';
     }
@@ -442,6 +444,18 @@ import Icon from '../components/ui/Icon.astro';
     window.open(`/imprimir?ids=${encodeURIComponent(ids)}`, '_blank', 'noopener');
   }
 
+  function exportCsv(items: Ficha[]): void {
+    const content = fichasToCsv(items);
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `fichas-${stamp}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   exportButton?.addEventListener('click', async () => {
     const items = fichas.filter((ficha) => selected.has(ficha.id));
     if (items.length === 0) return;
@@ -455,6 +469,9 @@ import Icon from '../components/ui/Icon.astro';
       if (format?.value === 'pdf') {
         exportPdf(items);
         showOk('Se abrió la vista de impresión. Elige «Guardar como PDF».');
+      } else if (format?.value === 'csv') {
+        exportCsv(items);
+        showOk(`${items.length} ficha(s) exportadas a CSV.`);
       } else {
         const toDrive = Boolean(driveInput?.checked && driveReady);
         await exportPng(items, toDrive);

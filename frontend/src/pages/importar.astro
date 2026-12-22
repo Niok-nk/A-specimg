@@ -30,8 +30,15 @@ import Icon from '../components/ui/Icon.astro';
         <li>Confirma para crear o actualizar por <code>referencia</code>.</li>
       </ol>
       <p class="hint">
-        Separador <code>;</code> o <code>,</code>, con o sin BOM (compatible con Excel). Los iconos
-        van como slugs separados por <code>|</code>.
+        Separador <code>;</code> o <code>,</code>, con o sin BOM (compatible con Excel).
+        <code>iconos_uno</code>/<code>iconos_dos</code>: slugs de biblioteca separados por
+        <code>|</code> (<code>bluetooth|usb</code>); si el icono es un SVG subido o tiene titular
+        propio, usa JSON: <code>[&#123;"slug":"tv","label":"TV"&#125;]</code> o
+        <code>[&#123;"url":"/api/media/archivo.svg","label":"Logo"&#125;]</code>.
+        <code>especificaciones</code> y <code>layout</code> también van en JSON;
+        <code>producto_url</code> acepta <code>/api/media/...</code>, <code>https://...</code> o
+        <code>data:image/...</code>; <code>grupo</code> es el nombre de un grupo existente.
+        Puedes descargar un CSV desde <strong>Exportar</strong> para ver un ejemplo real.
       </p>
     </div>
   </section>
@@ -133,6 +140,14 @@ import Icon from '../components/ui/Icon.astro';
 <script>
   import { api, errorMessage } from '../lib/api';
   import { normalizeHeader, parseCsv } from '../lib/csv';
+  import {
+    buildCsv,
+    FICHA_CSV_COLUMNS,
+    parseColsCell,
+    parseIconsCell,
+    parseLayoutCell,
+    parseSpecsCell,
+  } from '../lib/fichas-csv';
   import { can, loadSession } from '../lib/session';
 
   interface ParsedRow {
@@ -145,6 +160,16 @@ import Icon from '../components/ui/Icon.astro';
   }
 
   const session = await loadSession();
+  const grupoIds = new Map<string, string>();
+  if (session) {
+    try {
+      const { grupos } = await api.listGrupos();
+      for (const grupo of grupos) grupoIds.set(grupo.name.trim().toLowerCase(), grupo.id);
+    } catch {
+      // sin grupos disponibles: las filas con `grupo` avisaran que no existe
+    }
+  }
+
   const fileInput = document.querySelector<HTMLInputElement>('[data-csv]');
   const previewCard = document.getElementById('preview-card');
   const previewBody = document.getElementById('preview-body');
@@ -213,6 +238,7 @@ import Icon from '../components/ui/Icon.astro';
 
     return body.map((cells, offset) => {
       const payload: Record<string, unknown> = {};
+      let parseError: string | undefined;
 
       for (const [column, field] of Object.entries(COLUMNS)) {
         const cellIndex = position(column);
@@ -221,27 +247,44 @@ import Icon from '../components/ui/Icon.astro';
         if (value !== '') payload[field] = value;
       }
 
-      const iconosUno = position('iconos_uno');
-      const iconosDos = position('iconos_dos');
-      if (iconosUno >= 0) {
-        const slugs = (cells[iconosUno] ?? '')
-          .split('|')
-          .map((slug) => slug.trim())
-          .filter(Boolean);
-        if (slugs.length) payload.iconosUno = slugs;
-      }
-      if (iconosDos >= 0) {
-        const slugs = (cells[iconosDos] ?? '')
-          .split('|')
-          .map((slug) => slug.trim())
-          .filter(Boolean);
-        if (slugs.length) payload.iconosDos = slugs;
+      const cell = (column: string): string => {
+        const index = position(column);
+        return index >= 0 ? (cells[index] ?? '') : '';
+      };
+
+      try {
+        const iconosUno = parseIconsCell(cell('iconos_uno'));
+        if (iconosUno.length) payload.iconosUno = iconosUno;
+
+        const iconosDos = parseIconsCell(cell('iconos_dos'));
+        if (iconosDos.length) payload.iconosDos = iconosDos;
+
+        const especificaciones = parseSpecsCell(cell('especificaciones'));
+        if (especificaciones.length) payload.especificaciones = especificaciones;
+
+        const iconosUnoCols = parseColsCell(cell('iconos_uno_cols'));
+        if (iconosUnoCols !== undefined) payload.iconosUnoCols = iconosUnoCols;
+
+        const iconosDosCols = parseColsCell(cell('iconos_dos_cols'));
+        if (iconosDosCols !== undefined) payload.iconosDosCols = iconosDosCols;
+
+        const layout = parseLayoutCell(cell('layout'));
+        if (layout) payload.layout = layout;
+
+        const grupoNombre = cell('grupo').trim();
+        if (grupoNombre) {
+          const grupoId = grupoIds.get(grupoNombre.toLowerCase());
+          if (!grupoId) throw new Error(`Grupo no encontrado: ${grupoNombre}`);
+          payload.grupoId = grupoId;
+        }
+      } catch (error) {
+        parseError = error instanceof Error ? error.message : 'Celda con formato inválido';
       }
 
       const referencia = String(payload.referencia ?? '').trim();
       const titular = String(payload.titular ?? '').trim();
 
-      let error: string | undefined;
+      let error: string | undefined = parseError;
       if (!referencia) error = 'Falta la referencia';
       else if (referencia.length < 2 || referencia.length > 40) error = 'Referencia inválida';
       else if (!titular) error = 'Falta el titular';
@@ -338,42 +381,24 @@ import Icon from '../components/ui/Icon.astro';
   });
 
   document.getElementById('template')?.addEventListener('click', () => {
-    const headers = [
-      'referencia',
-      'sku',
-      'titular',
-      'subtitulo',
-      'tag',
-      'caracteristicas',
-      'destacado_valor',
-      'destacado_etiqueta',
-      'sello',
-      'producto_url',
-      'fondo',
-      'status',
-      'iconos_uno',
-      'iconos_dos',
-    ];
+    const headers = [...FICHA_CSV_COLUMNS];
+    const exampleValues: Partial<Record<(typeof FICHA_CSV_COLUMNS)[number], string>> = {
+      referencia: 'JLC-XXXX',
+      sku: 'SKU-XXXX',
+      titular: 'PRODUCTO',
+      subtitulo: 'MODELO 1',
+      tag: 'LANZAMIENTO',
+      caracteristicas: 'Característica 1 / Característica 2',
+      destacado_valor: '1200W',
+      destacado_etiqueta: 'Potencia',
+      fondo: 'acero',
+      status: 'borrador',
+      iconos_uno: 'bluetooth|usb',
+    };
+    const example = headers.map((column) => exampleValues[column] ?? '');
 
-    const example = [
-      'JLC-XXXX',
-      'SKU-XXXX',
-      'PRODUCTO',
-      'MODELO 1',
-      'LANZAMIENTO',
-      'Característica 1 / Característica 2',
-      '1200W',
-      'Potencia',
-      '',
-      '',
-      'acero',
-      'borrador',
-      'bluetooth|usb',
-      '',
-    ];
-
-    const content = [headers.join(';'), example.join(';')].join('\n');
-    const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' });
+    const content = buildCsv([headers, example]);
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
