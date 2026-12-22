@@ -20,25 +20,30 @@ const hasData = Boolean(ficha.destacadoValor || ficha.destacadoEtiqueta);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    transform: skewX(-8deg);
+    gap: 4px;
+    transform: skewX(-6deg);
   }
 
+  /* Dato secundario: mas pequeno y ligero que el titular (jerarquia). */
   .destacado__value {
-    font-family: var(--font-display);
-    font-size: 104px;
-    line-height: 0.92;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-size: 58px;
+    font-weight: 700;
+    font-stretch: 82%;
+    line-height: 0.98;
+    letter-spacing: -0.015em;
     color: #14181b;
   }
 
   .destacado__label {
-    margin-top: 2px;
-    margin-left: 6px;
-    font-family: var(--font-display);
-    font-size: 42px;
-    font-style: italic;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    color: #14181b;
+    margin-left: 2px;
+    font-family: var(--font-sans);
+    font-size: 20px;
+    font-weight: 600;
+    font-style: normal;
+    line-height: 1.1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(20, 32, 42, 0.72);
   }
 </style>

@@ -24,11 +24,13 @@ const longSubtitle = (ficha.subtitulo?.length ?? 0) > 14;
 <style>
   .titular__title {
     margin: 0;
-    font-family: var(--font-display);
-    font-size: 112px;
-    font-weight: 400;
-    line-height: 0.9;
-    letter-spacing: -0.005em;
+    /* Archivo variable condensada (wdth): jerarquia mas ligera que Anton. */
+    font-family: var(--font-sans);
+    font-size: 84px;
+    font-weight: 700;
+    font-stretch: 80%;
+    line-height: 0.94;
+    letter-spacing: -0.02em;
     text-transform: uppercase;
     color: #14181b;
     overflow-wrap: normal;
@@ -37,10 +39,11 @@ const longSubtitle = (ficha.subtitulo?.length ?? 0) > 14;
   }
 
   .titular__sub {
-    margin-left: 14px;
-    font-size: 0.48em;
-    font-weight: 400;
-    letter-spacing: 0.005em;
+    margin-left: 12px;
+    font-size: 0.46em;
+    font-weight: 500;
+    font-stretch: 88%;
+    letter-spacing: 0.01em;
     white-space: normal;
   }
 
@@ -48,7 +51,7 @@ const longSubtitle = (ficha.subtitulo?.length ?? 0) > 14;
     display: block;
     margin-left: 0;
     margin-top: 8px;
-    font-size: 0.44em;
-    line-height: 1.05;
+    font-size: 0.42em;
+    line-height: 1.06;
   }
 </style>
