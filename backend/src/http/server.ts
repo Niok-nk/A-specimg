@@ -17,6 +17,7 @@ import { healthRoutes } from './routes/health.routes.js';
 import { meRoutes } from './routes/me.routes.js';
 import { mediaRoutes } from './routes/media.routes.js';
 import { metaRoutes } from './routes/meta.routes.js';
+import { publicRoutes } from './routes/public.routes.js';
 import { settingsRoutes } from './routes/settings.routes.js';
 import { usersRoutes } from './routes/users.routes.js';
 
@@ -116,6 +117,7 @@ export async function buildServer(container: Container): Promise<FastifyInstance
   await app.register(meRoutes(container.authorizer), { prefix: '/api' });
   await app.register(usersRoutes(container.userService, container.authorizer), { prefix: '/api' });
   await app.register(fichasRoutes(container.fichaService, container.authorizer), { prefix: '/api' });
+  await app.register(publicRoutes(container.fichaService), { prefix: '/api' });
   await app.register(gruposRoutes(container.grupoService, container.authorizer), { prefix: '/api' });
   await app.register(
     mediaRoutes(container.authorizer, {

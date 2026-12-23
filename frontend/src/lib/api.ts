@@ -172,6 +172,22 @@ export const api = {
     return request<{ ficha: Ficha }>(`/fichas/${encodeURIComponent(id)}`);
   },
 
+  /** Catalogo publico: solo fichas publicadas, sin sesion. */
+  listPublicFichas(params: { q?: string; limit?: number; offset?: number } = {}) {
+    const search = new URLSearchParams();
+    if (params.q) search.set('q', params.q);
+    if (params.limit !== undefined) search.set('limit', String(params.limit));
+    if (params.offset !== undefined) search.set('offset', String(params.offset));
+    const suffix = search.toString();
+    return request<{ items: Ficha[]; total: number; limit: number; offset: number }>(
+      suffix ? `/public/fichas?${suffix}` : '/public/fichas',
+    );
+  },
+
+  getPublicFicha(id: string): Promise<{ ficha: Ficha }> {
+    return request<{ ficha: Ficha }>(`/public/fichas/${encodeURIComponent(id)}`);
+  },
+
   createFicha(input: Partial<Ficha>): Promise<{ ficha: Ficha }> {
     return request<{ ficha: Ficha }>('/fichas', {
       method: 'POST',

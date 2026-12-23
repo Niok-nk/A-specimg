@@ -1,0 +1,83 @@
+---
+import LogoJlyrb from '../brand/LogoJlyrb.astro';
+
+interface Props {
+  /** `home`: enlace al inicio de la galeria; `back`: enlace a la galeria. */
+  mode?: 'home' | 'back';
+  backHref?: string;
+}
+
+const { mode = 'home', backHref = '/galeria' } = Astro.props;
+---
+
+<header class="pub-header">
+  <div class="pub-header__inner">
+    <LogoJlyrb href="/galeria" variant="light" height={44} />
+    <nav class="pub-header__nav" aria-label="Navegacion publica">
+      {mode === 'back' && (
+        <a class="pub-header__link" href={backHref}>← Volver a la galeria</a>
+      )}
+      <a class="pub-header__link pub-header__link--login" href="/login">Ingresar</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .pub-header {
+    position: relative;
+    z-index: 20;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, rgba(6, 20, 31, 0.72), rgba(6, 20, 31, 0));
+    backdrop-filter: blur(10px);
+  }
+
+  .pub-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    width: min(100% - 2.5rem, 1480px);
+    margin: 0 auto;
+    padding: 1rem 0;
+  }
+
+  .pub-header__nav {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .pub-header__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e7f2f7;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  }
+
+  .pub-header__link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+  }
+
+  .pub-header__link--login {
+    background: linear-gradient(135deg, #50c8e8, #2c86ab);
+    border-color: transparent;
+    color: #04151f;
+  }
+
+  .pub-header__link--login:hover {
+    background: linear-gradient(135deg, #7be0f7, #3aa2ca);
+    color: #04151f;
+  }
+</style>
