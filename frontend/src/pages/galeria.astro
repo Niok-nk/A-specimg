@@ -765,23 +765,6 @@ import Icon from '../components/ui/Icon.astro';
     transform: translateY(-2px) scale(1.012);
   }
 
-  :global(.gcard__tag) {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    max-width: calc(100% - 40px);
-    padding: 0.3rem 0.6rem;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 999px;
-    background: rgba(5, 22, 34, 0.72);
-    color: #e8f7fd;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    backdrop-filter: blur(8px);
-  }
-
   :global(.gcard__cta) {
     position: absolute;
     left: 50%;
@@ -1142,8 +1125,6 @@ import Icon from '../components/ui/Icon.astro';
       frame.append(sheet);
     }
     link.append(frame);
-
-    if (ficha.tag) link.append(el('span', 'gcard__tag', ficha.tag));
     link.append(el('span', 'gcard__cta', 'Ver ficha ↗'));
 
     const body = el('div', 'gcard__body');
