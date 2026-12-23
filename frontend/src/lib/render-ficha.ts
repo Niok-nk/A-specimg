@@ -68,7 +68,6 @@ export function applyFicha(root: HTMLElement, ficha: Ficha): void {
   const subtitle = root.querySelector<HTMLElement>('[data-field="subtitulo"]');
   if (subtitle) {
     subtitle.hidden = !ficha.subtitulo;
-    subtitle.classList.toggle('titular__sub--block', (ficha.subtitulo?.length ?? 0) > 14);
   }
 
   const skuRow = root.querySelector<HTMLElement>('[data-sku-row]');

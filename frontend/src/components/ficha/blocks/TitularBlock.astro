@@ -5,18 +5,13 @@ interface Props {
   ficha: Ficha;
 }
 const { ficha } = Astro.props;
-
-// Los subtitulos largos van en su propia linea (como en las referencias);
-// los cortos acompanan al titular en la ultima linea.
-const longSubtitle = (ficha.subtitulo?.length ?? 0) > 14;
 ---
 
 <div class="blk titular" data-block="titular" hidden={!ficha.titular}>
   <h1 class="titular__title">
-    <span data-field="titular">{ficha.titular}</span>{ficha.subtitulo && (
-      <span
-        class:list={['titular__sub', { 'titular__sub--block': longSubtitle }]}
-        data-field="subtitulo">{ficha.subtitulo}</span>
+    <span data-field="titular">{ficha.titular}</span>
+    {ficha.subtitulo && (
+      <span class="titular__sub" data-field="subtitulo">{ficha.subtitulo}</span>
     )}
   </h1>
 </div>
@@ -38,20 +33,15 @@ const longSubtitle = (ficha.subtitulo?.length ?? 0) > 14;
     hyphens: none;
   }
 
+  /* El subtitulo siempre va en su propia linea debajo del titular. */
   .titular__sub {
-    margin-left: 12px;
-    font-size: 0.46em;
+    display: block;
+    margin: 10px 0 0;
+    font-size: 0.42em;
     font-weight: 500;
     font-stretch: 88%;
+    line-height: 1.06;
     letter-spacing: 0.01em;
     white-space: normal;
-  }
-
-  .titular__sub--block {
-    display: block;
-    margin-left: 0;
-    margin-top: 8px;
-    font-size: 0.42em;
-    line-height: 1.06;
   }
 </style>
