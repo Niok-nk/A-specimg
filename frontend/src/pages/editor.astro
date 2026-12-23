@@ -26,6 +26,24 @@ import Icon from '../components/ui/Icon.astro';
       <section class="card">
         <header class="card__header">
           <div>
+            <h2 class="card__title">Estado</h2>
+            <p class="card__subtitle">Visibilidad de la ficha: borrador o publicada</p>
+          </div>
+        </header>
+        <div class="card__body">
+          <div class="field">
+            <label class="field__label" for="e-status">Estado de la ficha</label>
+            <select class="select" id="e-status" data-field-input="status">
+              <option value="borrador">Borrador</option>
+              <option value="publicado">Publicada</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <div>
             <h2 class="card__title">Grupo</h2>
             <p class="card__subtitle">
               La presentación (encabezado, pie y fondo) se define por grupo y aplica a todas sus fichas
@@ -194,13 +212,6 @@ import Icon from '../components/ui/Icon.astro';
             </span>
           </div>
 
-          <div class="field">
-            <label class="field__label" for="e-status">Estado</label>
-            <select class="select" id="e-status" data-field-input="status">
-              <option value="borrador">Borrador</option>
-              <option value="publicado">Publicada</option>
-            </select>
-          </div>
         </div>
       </section>
 
