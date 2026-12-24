@@ -6,7 +6,7 @@ interface Props {
   href?: string;
   /** `dark` para fondos claros, `light` para fondos oscuros, `auto` hereda color. */
   variant?: 'dark' | 'light' | 'auto';
-  /** Altura en px (el ancho sale del aspect ratio 453.54 / 211.89). */
+  /** Altura en px (el ancho sale del aspect ratio 54 / 81). */
   height?: number;
   /** Nombre accesible. */
   label?: string;
@@ -84,7 +84,7 @@ const Tag = href ? 'a' : 'span';
     position: relative;
     display: block;
     height: var(--logo-h);
-    aspect-ratio: 453.54 / 211.89;
+    aspect-ratio: 54 / 81;
     transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift))
       scale(var(--pop));
     transform-style: preserve-3d;
