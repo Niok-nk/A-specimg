@@ -7,12 +7,12 @@ interface Props {
   backHref?: string;
 }
 
-const { mode = 'home', backHref = '/galeria' } = Astro.props;
+const { mode = 'home', backHref = '/' } = Astro.props;
 ---
 
 <header class="pub-header">
   <div class="pub-header__inner">
-    <LogoJlyrb href="/galeria" variant="light" height={44} />
+    <LogoJlyrb href="/" variant="light" height={44} />
     <nav class="pub-header__nav" aria-label="Navegacion publica">
       {mode === 'back' && (
         <a class="pub-header__link" href={backHref}>← Volver a la galeria</a>

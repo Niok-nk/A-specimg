@@ -33,9 +33,9 @@ export interface NavItem {
 }
 
 export const NAV: NavItem[] = [
-  { href: '/', label: 'Panel', icon: 'grid' },
+  { href: '/panel', label: 'Panel', icon: 'grid' },
   { href: '/fichas', label: 'Fichas', icon: 'layers', permission: 'ver_ficha' },
-  { href: '/galeria', label: 'Galería pública', icon: 'eye' },
+  { href: '/', label: 'Galería pública', icon: 'eye' },
   { href: '/assets', label: 'Assets e iconos', icon: 'image', permission: 'gestionar_assets' },
   { href: '/usuarios', label: 'Usuarios', icon: 'users', permission: 'gestionar_usuarios' },
   {

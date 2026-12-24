@@ -89,7 +89,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </p>
       </form>
 
-      <a class="auth__public" href="/galeria">✦ Ver fichas públicas</a>
+      <a class="auth__public" href="/">✦ Ver fichas públicas</a>
 
       <p class="auth__footer">© 2026 JLC Electronics · Fichas técnicas</p>
     </section>
@@ -356,8 +356,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   /** Solo rutas internas: evita redirecciones abiertas con ?next=. */
   function nextTarget(): string {
-    const next = new URLSearchParams(window.location.search).get('next') ?? '/';
-    return next.startsWith('/') && !next.startsWith('//') ? next : '/';
+    const next = new URLSearchParams(window.location.search).get('next') ?? '/panel';
+    return next.startsWith('/') && !next.startsWith('//') ? next : '/panel';
   }
 
   // Si ya hay sesión, no tiene sentido mostrar el formulario.
