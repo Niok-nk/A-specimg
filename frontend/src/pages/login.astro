@@ -14,7 +14,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="auth__brand-body">
         <p class="auth__kicker">Plataforma de fichas técnicas</p>
         <h1 class="auth__title">
-          Diseña, actualiza y exporta <em>500 fichas</em> sin fricción.
+          Diseña, actualiza y exporta <em>todo tu catálogo</em> sin fricción.
         </h1>
         <ul class="auth__features" role="list">
           <li><Icon name="layers" size={17} /> Editor modular de dos columnas</li>
@@ -91,7 +91,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
       <a class="auth__public" href="/">✦ Ver fichas públicas</a>
 
-      <p class="auth__footer">© 2026 JLC Electronics · Fichas técnicas</p>
+      <p class="auth__footer">© {new Date().getFullYear()} JLC Electronics · Fichas técnicas</p>
     </section>
   </div>
 </BaseLayout>
@@ -188,15 +188,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .auth__signature {
-    align-self: flex-end;
-    font-size: var(--text-sm);
-    font-weight: 300;
-    letter-spacing: 0.02em;
-    color: rgba(223, 234, 240, 0.75);
+    align-self: flex-start;
+    width: 100%;
+    max-width: 32rem;
+    margin: 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(223, 234, 240, 0.52);
   }
 
   .auth__signature span {
     font-weight: 700;
+    color: rgba(223, 234, 240, 0.78);
   }
 
   /* ----------------------------------------------------------- Formulario */
