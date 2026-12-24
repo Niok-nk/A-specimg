@@ -127,7 +127,9 @@ const Tag = href ? 'a' : 'span';
     position: relative;
     display: block;
     flex: 0 0 auto;
-    height: var(--logo-h);
+    /* El icono es mas alto que el bloque de texto (2 lineas): se escala a 0.8
+       de --logo-h para equilibrar la proporcion con "Fichas tecnicas". */
+    height: calc(var(--logo-h) * 0.8);
     aspect-ratio: 54 / 81;
     transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift))
       scale(var(--pop));
