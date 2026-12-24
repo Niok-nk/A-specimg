@@ -15,39 +15,38 @@ import Icon from '../components/ui/Icon.astro';
     <main>
       <section class="hero">
         <div class="hero__copy">
-          <p class="hero__eyebrow"><span class="hero__pulse"></span> Catálogo público · JLC Electronics</p>
+          <p class="hero__eyebrow"><span class="hero__pulse"></span> Catálogo técnico · JLC Electronics</p>
           <h1 class="hero__title">
-            Tecnología que <em>se siente</em> antes de leerla.
+            Fichas técnicas <em>verificadas</em>, listas para consultar.
           </h1>
           <p class="hero__lead">
-            Fichas técnicas publicadas, listas para explorar: especificaciones, beneficios y detalles
-            de cada producto en una sola vista.
+            Referencias, medidas, consumos y detalles operativos listos para revisar o compartir.
           </p>
           <div class="hero__stats" aria-live="polite">
             <div class="stat">
               <strong id="stat-fichas">—</strong>
               <span>fichas publicadas</span>
             </div>
-            <div class="stat">
+            <div class="stat" id="stat-grupos-wrap">
               <strong id="stat-grupos">—</strong>
               <span>colecciones</span>
             </div>
-            <div class="stat">
-              <strong id="stat-tags">—</strong>
-              <span>etiquetas</span>
+            <div class="stat" id="stat-fecha-wrap">
+              <strong id="stat-fecha">—</strong>
+              <span>actualizado</span>
             </div>
           </div>
-          <a class="hero__scroll" href="#catalogo">Desliza para explorar <span aria-hidden="true">↓</span></a>
+          <a class="hero__scroll" href="#catalogo">Explorar referencias <span aria-hidden="true">↓</span></a>
         </div>
 
         <div class="hero__orb" aria-hidden="true">
           <span class="hero__orb-ring"></span>
           <span class="hero__orb-ring hero__orb-ring--inner"></span>
           <div class="hero__orb-core">
-            <span class="hero__orb-kicker">En cartelera</span>
+            <span class="hero__orb-kicker">En catálogo</span>
             <strong id="orb-count">—</strong>
             <span class="hero__orb-label">fichas publicadas</span>
-            <small>Edición 2026</small>
+            <small>Catálogo vigente</small>
           </div>
           <span class="hero__pill hero__pill--a">Diseño técnico</span>
           <span class="hero__pill hero__pill--b">Alta definición</span>
@@ -55,13 +54,8 @@ import Icon from '../components/ui/Icon.astro';
         </div>
       </section>
 
-      <div class="marquee" aria-hidden="true">
-        <div class="marquee__track">
-          <span>Línea blanca</span><i>✦</i><span>Neveras no frost</span><i>✦</i><span>Audio</span><i>✦</i>
-          <span>Fichas técnicas</span><i>✦</i><span>Diseño que informa</span><i>✦</i>
-          <span>Línea blanca</span><i>✦</i><span>Neveras no frost</span><i>✦</i><span>Audio</span><i>✦</i>
-          <span>Fichas técnicas</span><i>✦</i><span>Diseño que informa</span><i>✦</i>
-        </div>
+      <div class="marquee" id="marquee" aria-hidden="true" hidden>
+        <div class="marquee__track" id="marquee-track"></div>
       </div>
 
       <section class="catalog" id="catalogo" aria-label="Catálogo de fichas">
@@ -253,10 +247,10 @@ import Icon from '../components/ui/Icon.astro';
   .hero__title {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: clamp(3rem, 6.8vw, 6.4rem);
+    font-size: clamp(2.7rem, 5.6vw, 5.2rem);
     font-weight: 750;
     font-stretch: 78%;
-    line-height: 0.9;
+    line-height: 0.92;
     letter-spacing: -0.035em;
     text-transform: uppercase;
     color: #f3fbff;
@@ -290,6 +284,10 @@ import Icon from '../components/ui/Icon.astro';
     flex-wrap: wrap;
     gap: 0.8rem;
     margin-top: 2rem;
+  }
+
+  .stat[hidden] {
+    display: none;
   }
 
   .stat {
@@ -475,6 +473,10 @@ import Icon from '../components/ui/Icon.astro';
     background: rgba(255, 255, 255, 0.025);
   }
 
+  .marquee[hidden] {
+    display: none;
+  }
+
   .marquee__track {
     display: flex;
     align-items: center;
@@ -605,6 +607,10 @@ import Icon from '../components/ui/Icon.astro';
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
+  }
+
+  .filter-row[hidden] {
+    display: none;
   }
 
   .filter-row {
@@ -1150,10 +1156,55 @@ import Icon from '../components/ui/Icon.astro';
       const node = document.getElementById(id);
       if (node) node.textContent = value;
     };
+
     set('stat-fichas', String(fichas.length));
     set('stat-grupos', String(groups.length));
-    set('stat-tags', String(tags.length));
+
+    const gruposWrap = document.getElementById('stat-grupos-wrap');
+    if (gruposWrap) gruposWrap.hidden = groups.length === 0;
+
+    const fechas = fichas
+      .map((ficha) => new Date(ficha.updatedAt).getTime())
+      .filter((value) => Number.isFinite(value));
+    const latest = fechas.length > 0 ? Math.max(...fechas) : null;
+    const fecha = latest
+      ? new Intl.DateTimeFormat('es-CO', { month: 'short', year: 'numeric' })
+          .format(new Date(latest))
+          .replace('.', '')
+      : '—';
+    set('stat-fecha', fecha);
+    const fechaWrap = document.getElementById('stat-fecha-wrap');
+    if (fechaWrap) fechaWrap.hidden = latest === null;
+
     set('orb-count', String(fichas.length));
+  }
+
+  /** El marquee solo muestra colecciones y etiquetas reales del catalogo. */
+  function buildMarquee(): void {
+    const marquee = document.getElementById('marquee');
+    const track = document.getElementById('marquee-track');
+    if (!marquee || !track) return;
+
+    const words = [...groups, ...tags];
+    if (words.length === 0) {
+      marquee.hidden = true;
+      return;
+    }
+
+    const nodes: Node[] = [];
+    for (let copy = 0; copy < 2; copy += 1) {
+      for (let pass = 0; pass < 3; pass += 1) {
+        for (const word of words) {
+          const span = document.createElement('span');
+          span.textContent = word;
+          const star = document.createElement('i');
+          star.textContent = '✦';
+          nodes.push(span, star);
+        }
+      }
+    }
+    track.replaceChildren(...nodes);
+    marquee.hidden = false;
   }
 
   function render(): void {
@@ -1259,6 +1310,7 @@ import Icon from '../components/ui/Icon.astro';
       if (state.grupo && !groups.includes(state.grupo)) state.grupo = '';
       if (state.etiqueta && !tags.includes(state.etiqueta)) state.etiqueta = '';
       applyStats();
+      buildMarquee();
       renderChipRows();
       render();
     } catch (error) {
