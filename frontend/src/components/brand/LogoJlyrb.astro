@@ -10,6 +10,10 @@ interface Props {
   height?: number;
   /** Nombre accesible. */
   label?: string;
+  /** Texto principal al lado del icono. */
+  title?: string;
+  /** Subtitulo corto debajo del titulo. */
+  subtitle?: string;
   /** Seguimiento del puntero: inclinación 3D + foco de color. */
   tilt?: boolean;
   class?: string;
@@ -19,7 +23,9 @@ const {
   href,
   variant = 'auto',
   height = 44,
-  label = 'JLYRB Accessories',
+  label = 'Fichas técnicas · JLYRB Accessories',
+  title = 'Fichas técnicas',
+  subtitle = 'Catálogo técnico de producto',
   tilt = true,
   class: className,
 } = Astro.props;
@@ -51,6 +57,10 @@ const Tag = href ? 'a' : 'span';
       set:html={LOGO_MARKUP}
     />
   </span>
+  <span class="logo__lockup" aria-hidden="true">
+    <span class="logo__title">{title}</span>
+    {subtitle && <span class="logo__subtitle">{subtitle}</span>}
+  </span>
 </Tag>
 
 <style>
@@ -66,9 +76,42 @@ const Tag = href ? 'a' : 'span';
 
     display: inline-flex;
     align-items: center;
+    gap: 0.75rem;
     color: var(--jlc-navy-900);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .logo__lockup {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    line-height: 1;
+  }
+
+  .logo__title {
+    font-family: var(--font-sans);
+    font-size: clamp(0.78rem, calc(var(--logo-h) * 0.27), 1.25rem);
+    font-weight: 700;
+    font-stretch: 84%;
+    line-height: 1.05;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .logo__subtitle {
+    font-family: var(--font-sans);
+    font-size: clamp(0.56rem, calc(var(--logo-h) * 0.17), 0.78rem);
+    font-weight: 500;
+    font-stretch: 88%;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    color: currentColor;
+    opacity: 0.62;
+    white-space: nowrap;
   }
 
   .logo--light {
@@ -83,6 +126,7 @@ const Tag = href ? 'a' : 'span';
   .logo__art {
     position: relative;
     display: block;
+    flex: 0 0 auto;
     height: var(--logo-h);
     aspect-ratio: 54 / 81;
     transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift))
@@ -138,6 +182,12 @@ const Tag = href ? 'a' : 'span';
     /* En pantallas táctiles el foco de color aparece en el centro. */
     .logo:active .logo__tint {
       opacity: 1;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .logo__subtitle {
+      display: none;
     }
   }
 
